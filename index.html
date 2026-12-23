@@ -91,6 +91,7 @@ header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:h
 .folha h2{font-size:21px;line-height:1.2;margin:0 0 8px;font-weight:600}.folha p{margin:0 0 20px}
 .folha .cheio+.leve{margin-top:10px}
 
+.folha .campo{margin-bottom:14px}.erro{color:light-dark(#b3261e,#ffb4ab);font-size:14px;min-height:20px}.folha p.erro{margin-bottom:12px}
 /* ajustes */
 #ajustes header{padding-left:8px}
 .corpo{flex:1;overflow-y:auto;padding:12px 24px 32px}
@@ -162,6 +163,8 @@ header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:h
       <h2>Aplicativo</h2>
       <button class="lin" id="versao"><span>Procurar atualização<small></small></span></button>
       <h2>Dados</h2>
+      <button class="lin" id="bkSalva"><span>Fazer backup<small></small></span></button>
+      <button class="lin" id="bkAbre"><span>Restaurar backup<small>Junta as mensagens do arquivo com as daqui</small></span></button>
       <button class="lin" id="limpar"><span>Apagar histórico<small>Somente neste celular</small></span></button>
       <button class="lin" id="sair"><span>Desfazer pareamento<small>Será preciso parear de novo para conversar</small></span></button>
     </div>
@@ -209,6 +212,7 @@ const dia = t => {
   const n = Math.round((new Date().setHours(0,0,0,0) - new Date(t).setHours(0,0,0,0)) / 864e5);
   return n === 0 ? 'Hoje' : n === 1 ? 'Ontem' : new Date(t).toLocaleDateString('pt-BR', {day:'numeric', month:'long'});
 };
+const NAO = ['Não entregue','<circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/>'];
 const ST = [
   ['Aguardando conexão','<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'],
   ['Enviada','<path d="M5 13l4 4L19 7"/>'],
@@ -231,7 +235,7 @@ function lista() {
     b.append(m.txt); d.append(b);
     if (fim) {
       const f = el('div', 'pe-m', hora(m.t));
-      if (m.eu) { const s = el('span', m.st === 3 ? 'lida' : ''); s.title = ST[m.st][0]; s.setAttribute('role', 'img'); s.setAttribute('aria-label', ST[m.st][0]); s.innerHTML = '<svg viewBox="0 0 24 24">' + ST[m.st][1] + '</svg>'; f.append(s); }
+      if (m.eu) { const i = ST[m.st] || NAO, s = el('span', m.st === 3 ? 'lida' : ''); s.title = i[0]; s.setAttribute('role', 'img'); s.setAttribute('aria-label', i[0]); s.innerHTML = '<svg viewBox="0 0 24 24">' + i[1] + '</svg>'; f.append(s); }
       d.append(f);
     }
     if (m.re) d.append(el('span', 'reac', m.re));
@@ -277,6 +281,7 @@ function parear() {
   if (S.passo === 1) {
     const a = bt('cheio', 'Criar conversa', () => { N.ajuste('eu', S.eu); S.codigo = sorteia(); N.criar(S.codigo); passo(2); });
     const b = bt('leve', 'Já tenho as palavras', () => { passo(3); $('entrada').focus(); });
+    if (window.Android) bt('', 'Restaurar backup', () => N.abrirBackup());
     $('nome').value = S.eu;
     $('nome').oninput = () => { S.eu = $('nome').value.trim(); a.disabled = b.disabled = !S.eu; };
     a.disabled = b.disabled = !S.eu;
@@ -317,7 +322,7 @@ function ir(t) {
   ['parear', 'conversa', 'ajustes'].forEach(n => $(n).hidden = n !== t);
   if (t === 'parear') parear();
   if (t === 'conversa') { $('par').textContent = S.par || 'Seu par'; estado(); libera(); lista(); desce(); N.estado(); }
-  if (t === 'ajustes') { $('ajEu').value = S.eu; $('ajPar').value = S.par; $('notif').checked = S.notif; $('previa').checked = S.previa; $('previa').disabled = !S.notif; libera(); }
+  if (t === 'ajustes') { $('ajEu').value = S.eu; $('ajPar').value = S.par; $('notif').checked = S.notif; $('previa').checked = S.previa; $('previa').disabled = !S.notif; libera(); ultimoBk(); }
 }
 
 function responder(m) {
@@ -344,6 +349,7 @@ window.recebe = e => {
   else if (e.k === 'dig') { if (digitando !== e.on) { digitando = e.on; estado(); lista(); if (noFim) desce(); } }
   else if (e.k === 'estado') { E = e; estado(); conexao(); if (noFim) desce(); }
   else if (e.k === 'atu') { atu = e; atualizacao(); }
+  else if (e.k === 'bk') backup(e);
   else if (e.k === 'sis') { sis = e; libera(); }
   else if (e.k === 'nome') { if (!S.apelido) { S.par = e.nome; $('par').textContent = S.par; } }
   else if (e.k === 'pareado') { S.passo = 1; S.codigo = ''; ir('conversa'); if (!sis.aviso) N.liberar('aviso'); }
@@ -356,7 +362,7 @@ window.voltar = () => {
   return false;
 };
 
-function folha(...n) { $('folha').replaceChildren(...n); $('veu').hidden = false; $('folha').querySelector('button').focus({focusVisible:false}); }
+function folha(...n) { $('folha').replaceChildren(...n); $('veu').hidden = false; $('folha').querySelector('input,button')?.focus({focusVisible:false}); }
 const fecha = () => { $('veu').hidden = true; };
 const reage = (m, e) => N.reagir(String(m.id), m.re === e ? '' : e);
 function menu(m) {
@@ -368,6 +374,33 @@ function menu(m) {
     ac('Copiar', '<rect x="9" y="9" width="11" height="11" rx="3"/><path d="M5 15a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 1"/>', () => N.copiar(m.txt)),
     ac('Apagar neste celular', '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', () => { N.apagar(String(m.id)); S.msgs = S.msgs.filter(x => x !== m); if (resp === m) responder(null); lista(); }));
 }
+// ---- backup
+function pedeSenha(nova, erro) {
+  const campo = (id, rot) => { const l = el('label', 'campo'), i = el('input'); i.type = 'password'; i.id = id; i.maxLength = 200; i.autocomplete = 'off'; l.append(el('span', '', rot), i); return l; };
+  const f = el('form'), e = el('p', 'erro', erro || ''), ok = el('button', 'cheio', nova ? 'Escolher onde salvar' : 'Restaurar'), c = el('button', 'leve', 'Cancelar');
+  e.setAttribute('role', 'alert'); c.type = 'button'; c.onclick = fecha;
+  f.append(campo('bk1', 'Senha'), ...(nova ? [campo('bk2', 'Repita a senha')] : []), e, ok, c);
+  f.onsubmit = v => {
+    v.preventDefault(); const a = $('bk1').value;
+    if (nova && a.length < 8) { e.textContent = 'Use pelo menos 8 caracteres.'; return; }
+    if (nova && a !== $('bk2').value) { e.textContent = 'As senhas não são iguais.'; return; }
+    if (!a) { e.textContent = 'Digite a senha.'; return; }
+    fecha(); nova ? N.salvarBackup(a) : N.restaurarBackup(a);
+  };
+  folha(el('h2', '', nova ? 'Senha do backup' : 'Abrir o backup'), el('p', 'dim', nova ? 'Você vai precisar dela para restaurar. Se esquecer, não há como recuperar as mensagens do arquivo.' : 'Digite a senha usada quando o arquivo foi salvo.'), f);
+}
+function recado(tit, txt) { const b = el('button', 'leve', 'Fechar'); b.onclick = fecha; folha(el('h2', '', tit), el('p', 'dim', txt), b); }
+function backup(e) {
+  if (e.fase === 'senha') pedeSenha(false, e.texto);
+  else if (e.fase === 'andando') folha(el('h2', '', 'Aguarde'), el('p', 'dim', e.texto));
+  else if (e.fase === 'erro') recado('Não deu certo', e.texto);
+  else if (e.fase === 'ok') { S.backup = Date.now(); ultimoBk(); recado('Backup feito', e.texto + ' Guarde o arquivo fora deste celular.'); }
+  else if (e.fase === 'restaurado') {
+    S.msgs = JSON.parse(N.inicio()).msgs; fimHist = false; if (S.tela === 'conversa') { lista(); desce(); }
+    recado('Backup restaurado', e.texto + (S.tela === 'parear' ? ' Elas aparecem assim que vocês parearem.' : ''));
+  }
+}
+const ultimoBk = () => { $('bkSalva').querySelector('small').textContent = S.backup ? 'Último: ' + quando(S.backup) : 'Nenhum backup feito neste celular'; };
 function confirma(tit, txt, sim, f) {
   const a = el('button', 'cheio', sim), b = el('button', 'leve', 'Cancelar');
   a.onclick = () => { fecha(); f(); }; b.onclick = fecha;
@@ -393,6 +426,9 @@ L.addEventListener('scroll', () => { // chegou no topo: busca as anteriores
 });
 $('pend').lastChild.onclick = () => N.tentar();
 $('libera').lastChild.onclick = () => N.liberar($('libera').dataset.q);
+$('bkSalva').onclick = () => pedeSenha(true);
+$('bkAbre').onclick = () => N.abrirBackup();
+$('bkSalva').hidden = $('bkAbre').hidden = !window.Android;
 $('nova').lastChild.onclick = () => N.atualizar();
 $('versao').onclick = () => atu.fase === 'nova' ? N.atualizar() : N.procurar();
 $('versao').hidden = $('versao').previousElementSibling.hidden = $('bat').hidden = !window.Android;
