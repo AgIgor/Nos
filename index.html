@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Nós chat</title>
+<meta name="claude:search" content="Chat para casal, com pareamento por quatro palavras, conversa criptografada e ajustes. A pessoa envia mensagens, reage, responde e troca a cor. Visual minimalista, claro ou escuro conforme o sistema. Também: mensageiro a dois, layout de app de mensagens.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#121113);--ink:light-dark(#1b191c,#f3f0f3);--dim:light-dark(#6d6870,#a49ea7);
+  --soft:light-dark(#f2f0f2,#242126);--line:light-dark(#e6e2e6,#302c33);--fora:light-dark(#e4dfe3,#070607);
+  --cor:#c42f50;--sobre:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--fora);color:var(--ink);font:16px/1.4 Figtree,Roboto,system-ui,sans-serif;display:grid;place-items:center;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0}
+button{cursor:pointer;min-height:44px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+#lista,.corpo,#parear{scrollbar-width:none}
+[hidden]{display:none!important}
+
+#app{position:relative;width:100%;height:100%;background:var(--bg);overflow:hidden}
+@media(min-width:600px){#app{width:400px;height:min(840px,calc(100% - 32px));border-radius:36px}}
+.tela{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+.ico{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;flex:none}
+.ico:active{background:var(--soft)}
+h1{font-size:34px;line-height:1.05;font-weight:600;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.dim{color:var(--dim)}
+.cheio{width:100%;min-height:54px;border-radius:27px;background:var(--cor);color:var(--sobre);font-weight:600}
+.cheio:disabled{background:var(--soft);color:var(--dim)}
+.leve{width:100%;min-height:54px;border-radius:27px;background:var(--soft);font-weight:600}.leve:disabled{color:var(--dim)}
+
+/* parear */
+#parear{padding:28px 24px 24px;overflow-y:auto}
+#parear .marca{width:104px;height:64px;margin:auto 0 32px;flex:none}
+#parear h1+p{margin:12px 0 32px}
+#parear .pe{margin-top:auto;padding-top:32px;display:grid;gap:10px}
+.campo{display:block;margin-bottom:20px}
+.campo span{display:block;font-size:14px;color:var(--dim);margin-bottom:6px}
+.campo input,.codigo{width:100%;height:54px;border-radius:16px;background:var(--soft);padding:0 16px}
+.codigo{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;font-size:24px;line-height:1.2;font-weight:600;text-align:center;height:auto;padding:22px 16px;user-select:text;-webkit-user-select:text}
+.sug{display:flex;gap:8px;min-height:44px;margin-top:-8px}.sug button{background:var(--soft);border-radius:22px;padding:0 16px;font-weight:600}
+#parear .con{text-align:center;margin:8px 0 0;font-size:14px;overflow-wrap:anywhere}
+
+/* conversa */
+header{display:flex;align-items:center;gap:12px;padding:10px 8px 10px 20px;flex:none}
+header .quem{flex:1}
+header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#estado{font-size:14px;color:var(--dim)}
+#lista{flex:1;overflow-y:auto;padding:8px 14px 12px;display:flex;flex-direction:column;overscroll-behavior:contain}
+#lista>:first-child{margin-top:auto}
+.dia{align-self:center;font-size:13px;color:var(--dim);padding:20px 0 12px}
+.m{max-width:80%;margin-top:10px;position:relative;align-self:flex-start;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.m.eu{align-self:flex-end}
+.m.junto{margin-top:3px}
+.m.reagida{margin-bottom:16px}
+.balao{background:var(--soft);border-radius:20px;padding:9px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.eu .balao{background:var(--cor);color:var(--sobre)}
+.m.fim .balao{border-bottom-left-radius:6px}.m.eu.fim .balao{border-bottom-left-radius:20px;border-bottom-right-radius:6px}
+.cita{display:block;font-size:14px;padding:6px 10px;margin:0 -6px 6px;border-radius:12px;background:color-mix(in srgb,currentColor 12%,transparent);max-height:3.4em;overflow:hidden}
+.pe-m{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--dim);padding:3px 6px 0}
+.eu .pe-m{justify-content:flex-end}
+.pe-m svg{width:17px;height:17px}.pe-m .lida{color:light-dark(var(--cor),color-mix(in srgb,var(--cor) 60%,#fff))}
+.reac{position:absolute;bottom:-14px;right:-22px;background:var(--bg);border-radius:14px;padding:2px 7px;font-size:15px;line-height:1.4;border:1px solid var(--line)}
+.fim .reac{bottom:10px}.fim.reagida{margin-bottom:0}.eu .reac{right:auto;left:-22px}
+.pontos{display:flex;gap:5px;padding:15px 16px}
+.pontos i{width:7px;height:7px;border-radius:50%;background:var(--dim);animation:p 1.2s infinite}
+.pontos i:nth-child(2){animation-delay:.15s}.pontos i:nth-child(3){animation-delay:.3s}
+@keyframes p{0%,60%,100%{opacity:.3}30%{opacity:1}}
+.faixa{margin:0 12px 8px;padding:10px 8px 10px 16px;border-radius:16px;background:var(--soft);font-size:14px;display:flex;align-items:center;gap:8px;flex:none}
+.faixa span{flex:1}.faixa button{padding:0 12px;font-weight:600;flex:none}
+#vazio{margin:auto;text-align:center;max-width:240px}
+#resp{display:flex;align-items:center;gap:8px;padding:4px 8px 0 24px;font-size:14px}
+#resp div{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#form{display:flex;align-items:flex-end;gap:8px;padding:8px 12px 14px;flex:none}
+#txt{flex:1;resize:none;background:var(--soft);border-radius:24px;padding:12px 18px;min-height:48px;max-height:140px;line-height:24px;height:48px;outline-offset:-2px}
+#txt::placeholder,.campo input::placeholder{color:var(--dim);opacity:1}
+#enviar{width:48px;height:48px;border-radius:50%;background:var(--cor);color:var(--sobre);display:grid;place-items:center;flex:none}
+#enviar:disabled{background:var(--soft);color:var(--dim)}
+
+/* menu da mensagem e confirmação */
+.veu{position:absolute;inset:0;background:#0007;display:flex;align-items:flex-end;z-index:5}
+.folha{background:var(--bg);width:100%;border-radius:28px 28px 0 0;padding:20px 20px 24px}
+.emojis{display:flex;justify-content:space-between;margin-bottom:12px}
+.emojis button{width:48px;height:48px;border-radius:50%;font-size:26px;line-height:1}
+.emojis button.on{background:var(--soft)}
+.acao{display:flex;align-items:center;gap:16px;width:100%;min-height:52px;text-align:left}
+.folha h2{font-size:21px;line-height:1.2;margin:0 0 8px;font-weight:600}.folha p{margin:0 0 20px}
+.folha .cheio+.leve{margin-top:10px}
+
+/* ajustes */
+#ajustes header{padding-left:8px}
+.corpo{flex:1;overflow-y:auto;padding:12px 24px 32px}
+.corpo h2{font-size:14px;font-weight:500;color:var(--dim);margin:28px 0 4px}
+.cores{display:flex;gap:12px;padding:8px 0}
+.cores button{width:44px;height:44px;border-radius:50%;background:var(--c);display:grid;place-items:center;color:#fff}
+.lin{display:flex;align-items:center;gap:16px;width:100%;min-height:60px;border-bottom:1px solid var(--line);text-align:left;padding:8px 0}
+.lin>span{flex:1}.lin small{display:block;font-size:14px;color:var(--dim)}
+.lin input[type=checkbox]{appearance:none;width:50px;height:30px;border-radius:15px;background:light-dark(#8b858e,#5b555e);position:relative;flex:none;cursor:pointer}
+.lin input[type=checkbox]::after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s}
+.lin input[type=checkbox]:checked{background:var(--cor)}.lin input[type=checkbox]:checked::after{left:23px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app">
+
+  <section class="tela" id="parear" hidden>
+    <svg class="marca" viewBox="0 0 104 64" aria-hidden="true" style="stroke:none"><rect width="66" height="44" rx="22" fill="var(--soft)"/><rect x="38" y="20" width="66" height="44" rx="22" fill="var(--cor)"/></svg>
+    <div id="p1">
+      <h1>Uma conversa só de vocês dois</h1>
+      <p class="dim">As mensagens ficam guardadas apenas nos dois celulares.</p>
+      <label class="campo"><span>Como você quer aparecer</span><input id="nome" maxlength="24" autocomplete="off" placeholder="Seu nome ou apelido"></label>
+    </div>
+    <div id="p2" hidden>
+      <h1>Passe estas palavras</h1>
+      <p class="dim">Digite no outro celular, em Já tenho as palavras. Conte só para o seu par: elas protegem a troca das chaves.</p>
+      <div class="codigo" id="codigo"></div>
+    </div>
+    <div id="p3" hidden>
+      <h1>Digite as palavras</h1>
+      <p class="dim">Elas aparecem no outro celular, em Criar conversa.</p>
+      <label class="campo"><span>As quatro palavras</span><input id="entrada" maxlength="300" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Digite ou cole"></label>
+      <div class="sug" id="sug"></div>
+    </div>
+    <div id="p4" hidden>
+      <h1>Procurando o outro celular</h1>
+      <p class="dim">Deixe o app aberto nos dois. Costuma levar poucos segundos; se demorar, confira as palavras.</p>
+    </div>
+    <div class="pe" id="pe"></div>
+  </section>
+
+  <section class="tela" id="conversa" hidden>
+    <header>
+      <div class="quem"><b id="par"></b><span id="estado" aria-live="polite"></span></div>
+      <button class="ico" id="abreAj" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg></button>
+    </header>
+    <div class="faixa" id="nova" role="status" hidden><span></span><button>Atualizar</button></div>
+    <div class="faixa" id="libera" hidden><span></span><button>Liberar</button></div>
+    <div id="lista" role="log" aria-label="Mensagens"></div>
+    <div class="faixa" id="pend" role="status" hidden><span></span><button>Tentar agora</button></div>
+    <div id="resp" hidden><div></div><button class="ico" id="semResp" aria-label="Cancelar resposta"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
+    <form id="form">
+      <textarea id="txt" rows="1" maxlength="4000" placeholder="Mensagem" aria-label="Mensagem"></textarea>
+      <button id="enviar" aria-label="Enviar" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+    </form>
+  </section>
+
+  <section class="tela" id="ajustes" hidden>
+    <header><button class="ico" id="volta" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>Ajustes</b></header>
+    <div class="corpo">
+      <label class="campo"><span>Seu nome</span><input id="ajEu" maxlength="24" autocomplete="off"></label>
+      <label class="campo"><span>Como você chama seu par</span><input id="ajPar" maxlength="24" autocomplete="off"></label>
+      <h2>Cor da conversa</h2><div class="cores" id="cores"></div>
+      <h2>Notificações</h2>
+      <label class="lin"><span>Avisar novas mensagens</span><input type="checkbox" id="notif"></label>
+      <label class="lin"><span>Mostrar o texto no aviso<small>Desligado, aparece só “Nova mensagem”</small></span><input type="checkbox" id="previa"></label>
+      <button class="lin" id="bat"><span>Receber com a tela apagada<small></small></span></button>
+      <h2>Aplicativo</h2>
+      <button class="lin" id="versao"><span>Procurar atualização<small></small></span></button>
+      <h2>Dados</h2>
+      <button class="lin" id="limpar"><span>Apagar histórico<small>Somente neste celular</small></span></button>
+      <button class="lin" id="sair"><span>Desfazer pareamento<small>Será preciso parear de novo para conversar</small></span></button>
+    </div>
+  </section>
+
+  <div class="veu" id="veu" hidden><div class="folha" id="folha" role="dialog" aria-modal="true"></div></div>
+</main>
+
+<script src="motor.js"></script>
+<script>
+{
+// No app, a ponte é window.Android. No site, motor.js conversa de verdade (só para teste).
+// Sem nenhum dos dois, ou com ?demo, vira prévia com conversa de exemplo.
+const WEB = !window.Android && window.NosWeb && !/[?&]demo/.test(location.search);
+const PREVIA = !window.Android && !WEB;
+const $ = id => document.getElementById(id), L = $('lista');
+const CORES = [['Framboesa','#c42f50'],['Azul','#2b5fd0'],['Violeta','#7646c2'],['Petróleo','#0d7377'],['Grafite','#4b464e']];
+// Lista BIP-39 em português, só palavras de até 7 letras: sem acento e únicas nas 4 primeiras letras.
+const PALAVRAS = 'abacate abaixo abalar abater abduzir abelha aberto abismo abotoar abrigar abrupto absinto absurdo abutre acabado acalmar acampar acanhar acaso aceitar acenar acervo acessar acetona achatar acidez acima acirrar aclamar aclive acoplar acordar adaptar adega adentro adepto adequar adesivo adeus adiante aditivo adjunto admirar adorar adubo adverso afastar aferir afetivo aflito agachar agarrar agiota agitado agora agradar agreste agrupar agulha ajudar ajustar alameda alarme albino alcatra aldeia alecrim alegria alertar alface algum alheio aliar alicate alienar alinhar aliviar alocar alpiste alterar alugar aluno alusivo alvo amaciar amador amarelo amassar ambas ameixa amido amizade amoroso amostra amparar ampliar ampola andaime anel anexo angular animar anjo anotado ansioso anzol apalpar apego apelido apesar apetite apito aplauso apoio apontar aposta aprovar aquecer arame aranha arara arcada ardente areia arejar arenito aresta argola arma arquivo arraial arroba arrumar arsenal artigo asilado aspirar assador assinar assunto astral atacado atadura atalho atear atender aterro ateu atingir ativo atracar atriz atual atum auditor aura aurora autismo autoria autuar avaliar avante avaria avental avesso aviador avisar avulso axila azarar azedo azeite azulejo babar babosa bacia bagagem baiano bailar bairro bajular baleia baliza balsa banal banho banir barato barbado barraca barulho baseado batata batedor batida batom batucar beber beijo beirada beldade beleza belga bendito bengala benzer berro besouro bexiga bezerro bico bicudo bienal bifocal bigorna bilhete bimotor biombo bipolar bisneto bispo bitola bizarro bloco boato bobagem bocado bocejo bolada boletim bolha bolo bonde boneco bonita borda boreal bovino branco brasa braveza breu briga brilho brincar broa broto bruxo bucha budismo bufar bule buraco busca busto buzina cabana cabelo cabide cabo cabrito cacau cacique cadeado cafezal caiaque caipira caixote cajado caju calota camada camisa caneta canguru canhoto canoa cansado cantar canudo capacho capela capinar capotar capuz caracol carbono cardeal careca carpete cartaz casaco casca casebre castelo casulo cativar caule cavalo caverna cebola cedilha cegonha celular cenoura censo centeio cercar cerrado cerveja cetim cevada chacota chamado chapada charme chatice chave chefe chegada cheiro cheque chicote chifre chinelo chover chumbo chutar chuva ciclone cidade ciente cigana cimento cinto cinza ciranda citar clareza clero clicar clone clube coado coagir cobaia cobrar cocada coelho coentro coeso coibir coifa coiote colar coleira colher colidir colmeia colono coluna comando comover comum concha condor confuso convite copeiro copo coragem cordial corneta coronha correio cortejo coruja corvo cosseno costela couro couve covil cozinha cratera cravo creche credor creme crer crespo criada crioulo crise crosta crua cubano cueca cuidado cujo culatra culpar cultura cumprir cunhado cupido curral cursar curto cuspir custear cutelo damasco datar debater debitar deboche decimal declive decote dedal deduzir defesa defumar degelo degrau deitado deixar delator delonga demanda demitir depilar depois depurar deriva desafio desenho deslize desova despesa desviar detonar detrito deusa dever devido dezena dialeto didata difuso digitar diocese direto disparo ditador diurno diverso divisor dizer domador donzela dorsal dosagem dourado doutor drible duelar duende dueto duplo duquesa durante eclodir ecoar edital educado efeito ejetar eleger eleitor elenco elogiar embargo emenda emergir emissor empatia empenho emprego encaixe enfeite enfim engenho enguia enjoar enlatar enrugar ensaio enseada ensino entanto enteado entrada entulho enviado enxame enxerto enxofre enxuto equipar ereto erguido errata erva ervilha esbelto escama escola escrita escuta esfinge esfolar esgrima esmalte espanto espelho espiga esponja espumar estaca esteira esticar estrela estudo etanol euforia europeu evacuar evasivo evoluir exagero exalar exato exausto excesso excitar exemplo exibir expelir expirar exposto externo extinto extrato faceta facial fada fadiga faixa falar falta fardado farelo farinha farofa farpa fartura fatia fator faxina fazenda fechado felino fenda feno fera feriado ferver fetal feudal fiapo fibrose ficar fileira filho filme filtrar firmeza fisgada fissura fita fivela fixador fixo flanela flora flutuar fluxo focal focinho fofocar fogo foguete foice folgado folheto forjar formiga forno forte fosco fossa fragata fralda frango frasco freira frente fretar frieza friso fritura fronha fugir fulano fuligem fundar fungo funil furador furioso futebol gado gaiato gaiola gaivota galega galho galinha galocha ganhar garagem garfo gargalo garimpo garoupa garrafa gasto gata gatilho gaveta gazela gelado geleia gelo gemada gemer gemido gengiva genial genoma genro gerador gesso gestor ginasta gincana gingado girafa girino glacial glicose global goela goiaba golfe golpear gordura gorjeta gorro gostoso goteira gracejo gradual grafite gralha grampo granada graveto graxa grego grelhar greve grilo grosso grudado gruta guache guarani guiar guincho guisado gula guloso guru habitar haste haver hectare herdar heresia hesitar hiato hiena hino hipismo hipnose hoje homem honesto honrado iate ideia idoso igreja iguana ileso ilha iludido imagem imenso imortal impacto impedir impor impune inapto inativo incenso inchar incidir incluir incolor indutor ingerir inibido inicial inimigo injetar inodoro inox inseto insulto intacto intimar intriga invasor inverno invicto invocar iogurte irreal isca isento isolado janeiro jangada janta jardim jarro jasmim jato javali jazida jejum jogador joia jornal jorrar jovem juba judeu judoca juiz julho jurado jurista juro justa laboral lacre lagarta lagoa laje lamber laminar lampejo lanche lapidar lapso laranja lareira largura lasanha lastro lateral latido lavanda lavoura laxante lazer lebre legado legista leigo leiloar leitura leme leoa lesma leste letivo levar leveza levitar liberal libido liderar ligar ligeiro limitar linda linear lisura litoral livro lixa lixeira locador locutor lojista lombo lona longe lontra lorde lotado loteria loucura lousa louvar luar lucidez lucro luneta lustre lutador luva macaco macete machado macio madeira magnata magreza maior mais malha malote maluco mamilo mamute manada mancha mandato manhoso mansa manter mapeado maresia marfim margem marinho marmita maroto marreco martelo marujo mascote matagal materno matinal matutar maxilar medalha medida medusa meiga melhor membro menino menos mental merecer mesada mesclar mesmo mestre metade meteoro mexer micro migalha migrar milagre milenar milhar mimado minerar minhoca minoria miolo mirante mirtilo moderno modular moeda moer moinho moita moldura moleza molho molusco moqueca morango morcego mordomo morena mosaico motel motim moto motriz muda muito mulata mulher multar mundial munido muralha murcho museu musical nadador naja namoro narina narrado nascer nativa navalha navegar navio neblina negrito nervoso neta neural nevasca ninar ninho nitidez nivelar nobreza noite noiva nomear nominal nortear notar noturno novelo novilho novo nublado nudez numeral nupcial nutrir nuvem obscuro obter obturar ocioso ocorrer ocupado oficina ogiva olaria oleoso olhar ombro omelete omisso omitir oneroso ontem oposto orar orbitar ordem ordinal orgasmo orgulho origem oriundo orla orvalho oscilar ossada osso ousadia outono outubro ouvido ovelha ovular oxidar pacato pacote pactuar padaria pagar pagode painel pairar palavra palheta palito palmada pancada panela papiro parcial pardal parede partida pasmo passado pastel patamar patente patinar patrono paulada pausar pedalar pedra pegada peixe pele penca peneira pente perito perna peruca pescado pessoa piada picado piedade pilhado pilotar pimenta pincel pinguim pinha pinote pintar pipoca piquete piranha pires pirueta piscar pistola pitanga pivete planta platina plebeu pluvial pneu poda poeira poetisa pomar pomba porta possuir postal pote poupar pouso povoar praia prancha prato praxe prece premiar prensar prezar primata prisma privado produto profeta projeto prosa pudim pular punhal punir pupilo pureza puxador quadra quantia quarto quase quebrar queda queijo quente querido quimono quina rabisco rachar radial raiar rainha raio raiva rajada ralado ramal ranger ranhura rapel rapidez raposa raquete rasante rasgar rasurar realeza reaver rebelde rebolar recado recente recheio recibo recuar rede redimir redonda reenvio refinar refogar regalia regime regra reinado reitor remador remendo remorso reparo repelir repleto repolho represa resenha residir ressaca resumir retalho reter retirar revelar revisor revolta riacho rica rigidez rimar ringue risada risco risonho robalo rochedo rodada rodeio rodovia roedor roleta romano roncar rosado roseira rosto rota roteiro rotina rotular rouco roupa roxo rubro rugido rugoso ruivo rumo russo sabor saciar sacola sacudir sadio safira saga sagrada saibro salada saleiro salgado saliva saltar sambar samurai sanar sanfona sangue sapato sarda sarjeta saturar saudade sazonal secar secular seda sedento sediado sedoso sedutor segredo segundo seiva seleto semanal semente senador senhor sensual sentado sereia seringa serra servo setor sigilo simular sinal sincero sinopse sirene siri situado sobra socorro sogro soja solda sombrio sonata sondar sonegar sono soprano soquete sorrir sorteio sossego sotaque sovado sozinho subida subsolo sucata sucesso suco sudeste sufixo sugador sugerir sujeito sulfato sumir suor suposto surdina surreal surtir suspiro tabela tablete tabuada tacho talher talo talvez tamanho tampa tanto tapar tapioca tardio tarefa tarja tarraxa taurino taxista teatral tecer tecido teclado tedioso teia teimar telhado tempero tenente tensor tentar termal terno terreno tese tesoura testado teto textura texugo tiara tigela tijolo timbrar timidez tingido tiragem titular toalha tocha tolerar tolice tomada tomilho tonel tontura topete tora torcido torneio torque torrada torto tostar touca toxina trajeto trama trancar trapo travar treino tremer trevo triagem tribo triplo trocar trova trunfo truque tubular tucano tudo tulipa tupi turbo turma tutelar uivar umbigo unha unidade urso urtiga urubu usado usina vacina vadiar vaidoso vala valente valores varanda vareta varrer vasilha vazar vazio veado vedar vegetar veleiro velhice veludo venerar ventre verbal verdade verniz versar vespa vestido viaduto viagem viajar viatura videira viela viga vigente vigiar vigorar vinco vinheta vinil violeta virada virtude visitar visto vitral viveiro vizinho voador voar vogal volante vontade vulto xadrez xarope xeque xeretar xerife xingar zangado zarpar zebu zelador zombar zumbido'.split(' ');
+const sorteia = () => Array.from({length:4}, () => { let n; do n = crypto.getRandomValues(new Uint16Array(1))[0]; while (n >= 65536 - 65536 % PALAVRAS.length); return PALAVRAS[n % PALAVRAS.length]; }).join(' ');
+// acha a palavra pelas 4 primeiras letras, então um erro no final não atrapalha
+const palavras = t => t.toLowerCase().normalize('NFD').replace(/[^a-z\s,;.-]/g, '').split(/[^a-z]+/).map(p => p.length >= 4 && PALAVRAS.find(x => x.slice(0, 4) === p.slice(0, 4))).filter(Boolean);
+const hoje = (h, m, d = 0) => { const x = new Date(); x.setDate(x.getDate() - d); x.setHours(h, m, 0, 0); return +x; };
+
+// st: 0 aguardando, 1 no servidor, 2 no outro celular, 3 lida
+const exemplo = () => [
+  {id:1, eu:0, txt:'Chegou bem?', t:hoje(22,4,1)},
+  {id:2, eu:1, txt:'Cheguei sim, já tô em casa', t:hoje(22,6,1), st:3, re:'❤️'},
+  {id:3, eu:0, txt:'Bom dia ☀️', t:hoje(7,12)},
+  {id:4, eu:0, txt:'Deixei café pronto na garrafa', t:hoje(7,12)},
+  {id:5, eu:1, txt:'Melhor notícia do dia', t:hoje(7,31), st:3},
+  {id:6, eu:1, txt:'Hoje eu saio mais cedo. Cinema ou a gente fica em casa?', t:hoje(7,32), st:3},
+  {id:7, eu:0, txt:'Casa, pizza e aquele filme que você escolheu', t:hoje(7,40), rep:6, re:'😍'},
+  {id:8, eu:1, txt:'Fechado. Passo no mercado antes', t:hoje(7,41), st:2},
+];
+let S = {tela:'conversa', passo:1, eu:'Você', par:'Amor', cor:0, notif:true, previa:true, codigo:'', msgs:exemplo()};
+let resp = null, digitando = false, tPar = 0, fimHist = false;
+let E = {con:true, par:2, visto:0, pend:0, prox:0};      // conexão, minha e do par
+let sis = {aviso:true, bateria:true};                    // permissões do Android
+
+
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const hora = t => new Date(t).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+const dia = t => {
+  const n = Math.round((new Date().setHours(0,0,0,0) - new Date(t).setHours(0,0,0,0)) / 864e5);
+  return n === 0 ? 'Hoje' : n === 1 ? 'Ontem' : new Date(t).toLocaleDateString('pt-BR', {day:'numeric', month:'long'});
+};
+const ST = [
+  ['Aguardando conexão','<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'],
+  ['Enviada','<path d="M5 13l4 4L19 7"/>'],
+  ['Entregue','<path d="M2 13l4 4L16 7M11 16l1 1L22 7"/>'],
+  ['Lida','<path d="M2 13l4 4L16 7M11 16l1 1L22 7"/>'],
+];
+
+function lista() {
+  L.replaceChildren();
+  if (!S.msgs.length && !digitando) { const v = el('p', 'dim', 'Nenhuma mensagem ainda. Comece com um oi.'); v.id = 'vazio'; L.append(v); return; }
+  S.msgs.forEach((m, i) => {
+    const a = S.msgs[i-1], p = S.msgs[i+1], junta = (x, y) => x && y && x.eu === y.eu && dia(x.t) === dia(y.t) && Math.abs(x.t - y.t) < 3e5;
+    if (!a || dia(a.t) !== dia(m.t)) L.append(el('div', 'dia', dia(m.t)));
+    const fim = !junta(m, p);
+    const d = el('div', 'm' + (m.eu ? ' eu' : '') + (junta(a, m) ? ' junto' : '') + (fim ? ' fim' : '') + (m.re ? ' reagida' : ''));
+    d.dataset.id = m.id; d.tabIndex = 0;
+    const b = el('div', 'balao');
+    const r = m.rep && S.msgs.find(x => x.id === m.rep);
+    if (r) b.append(el('span', 'cita', r.txt));
+    b.append(m.txt); d.append(b);
+    if (fim) {
+      const f = el('div', 'pe-m', hora(m.t));
+      if (m.eu) { const s = el('span', m.st === 3 ? 'lida' : ''); s.title = ST[m.st][0]; s.setAttribute('role', 'img'); s.setAttribute('aria-label', ST[m.st][0]); s.innerHTML = '<svg viewBox="0 0 24 24">' + ST[m.st][1] + '</svg>'; f.append(s); }
+      d.append(f);
+    }
+    if (m.re) d.append(el('span', 'reac', m.re));
+    L.append(d);
+  });
+  if (digitando) { const d = el('div', 'm fim'), b = el('div', 'balao pontos'); b.append(el('i'), el('i'), el('i')); d.append(b); L.append(d); }
+}
+const desce = () => { $('lista').scrollTop = 1e9; };
+const quando = t => { const d = dia(t); return d === 'Hoje' ? 'às ' + hora(t) : d.toLowerCase() + ' às ' + hora(t); };
+function estado() {
+  const nome = S.par || 'Seu par';
+  $('estado').textContent = !E.con ? 'sem conexão, reconectando…' : digitando ? 'digitando…' : E.par === 2 ? 'online'
+    : E.par === 1 ? 'conectado' : E.par < 0 ? 'verificando…' : E.visto ? 'desconectado, visto ' + quando(E.visto) : 'desconectado';
+  const n = E.pend, mostra = n > 0 && (!E.con || E.par === 0);
+  if (mostra) $('pend').firstChild.textContent = (E.con ? nome + ' está sem conexão. ' : 'Você está sem conexão. ')
+    + (n > 1 ? n + ' mensagens aguardando' : '1 mensagem aguardando')
+    + (E.con && E.prox > Date.now() ? ', nova tentativa às ' + hora(E.prox) + '.' : '.');
+  $('pend').hidden = !mostra;
+}
+function conexao() {
+  const p = $('con'); if (!p) return;
+  p.textContent = E.con ? 'Conectado. Esperando o outro celular…' : E.erro ? 'Sem acesso ao servidor, tentando de novo. (' + E.erro + ')' : 'Conectando ao servidor…';
+}
+let atu = {fase:''};
+function atualizacao() {
+  const f = atu.fase, mostra = ['nova', 'baixando', 'instalando'].includes(f);
+  $('nova').hidden = !mostra; $('nova').firstChild.textContent = atu.texto || ''; $('nova').lastChild.hidden = f !== 'nova';
+  $('versao').querySelector('small').textContent = 'Versão ' + S.versao + (atu.texto ? '. ' + atu.texto : '');
+}
+function libera() {
+  const q = S.notif && !sis.aviso ? 'aviso' : !sis.bateria ? 'bateria' : '';
+  $('libera').hidden = !q; $('libera').dataset.q = q;
+  $('libera').firstChild.textContent = q === 'aviso' ? 'O Android está bloqueando os avisos de mensagem.' : 'A economia de bateria pode atrasar as mensagens com a tela apagada.';
+  $('bat').querySelector('small').textContent = sis.bateria ? 'Liberado' : 'Bloqueado pela economia de bateria. Toque para liberar';
+}
+
+function parear() {
+  [1,2,3,4].forEach(n => $('p' + n).hidden = S.passo !== n);
+  const pe = $('pe'); pe.replaceChildren();
+  const bt = (cls, txt, f) => { const b = el('button', cls, txt); b.onclick = f; pe.append(b); return b; };
+  const passo = n => { S.passo = n; parear(); };
+  const linhaCon = () => { const p = el('p', 'dim con'); p.id = 'con'; p.setAttribute('role', 'status'); pe.append(p); conexao(); };
+  if (S.passo === 1) {
+    const a = bt('cheio', 'Criar conversa', () => { N.ajuste('eu', S.eu); S.codigo = sorteia(); N.criar(S.codigo); passo(2); });
+    const b = bt('leve', 'Já tenho as palavras', () => { passo(3); $('entrada').focus(); });
+    $('nome').value = S.eu;
+    $('nome').oninput = () => { S.eu = $('nome').value.trim(); a.disabled = b.disabled = !S.eu; };
+    a.disabled = b.disabled = !S.eu;
+  } else if (S.passo === 2) {
+    $('codigo').replaceChildren(...S.codigo.split(' ').flatMap((p, i) => i ? [' ', el('span', '', p)] : [el('span', '', p)]));
+    const c = bt('cheio', 'Copiar palavras', () => { N.copiar(S.codigo); c.textContent = 'Palavras copiadas'; });
+    if (PREVIA) bt('leve', 'Simular entrada do par', () => ir('conversa'));
+    linhaCon();
+    bt('', 'Cancelar', () => { N.desfazer(); passo(1); });
+  } else if (S.passo === 4) {
+    linhaCon();
+    bt('', 'Cancelar', () => { N.desfazer(); passo(3); });
+  } else {
+    const e = $('entrada'), ok = bt('cheio', 'Entrar', () => { N.ajuste('eu', S.eu); N.entrar(S.digitado); if (PREVIA) ir('conversa'); else passo(4); });
+    const sug = $('sug');
+    e.oninput = () => {
+      const v = palavras(e.value), fim = (e.value.toLowerCase().match(/[a-z]+$/) || [''])[0];
+      ok.disabled = v.length !== 4; S.digitado = v.join(' ');
+      sug.replaceChildren(...(fim.length < 2 || PALAVRAS.includes(fim) ? [] : PALAVRAS.filter(p => p.startsWith(fim)).slice(0, 3)).map(p => {
+        const b = el('button', '', p); b.onclick = () => { e.value = e.value.slice(0, -fim.length) + p + ' '; e.oninput(); e.focus(); }; return b;
+      }));
+    };
+    e.oninput(); bt('', 'Voltar', () => passo(1));
+  }
+}
+
+function cor() {
+  document.documentElement.style.setProperty('--cor', CORES[S.cor][1]);
+  $('cores').replaceChildren(...CORES.map(([n, c], i) => {
+    const b = el('button'); b.style.setProperty('--c', c); b.setAttribute('aria-label', n); b.setAttribute('aria-pressed', i === S.cor);
+    if (i === S.cor) b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>';
+    b.onclick = () => { S.cor = i; N.ajuste('cor', String(i)); cor(); }; return b;
+  }));
+}
+
+function ir(t) {
+  S.tela = t; $('veu').hidden = true; N.naConversa(t === 'conversa');
+  ['parear', 'conversa', 'ajustes'].forEach(n => $(n).hidden = n !== t);
+  if (t === 'parear') parear();
+  if (t === 'conversa') { $('par').textContent = S.par || 'Seu par'; estado(); libera(); lista(); desce(); N.estado(); }
+  if (t === 'ajustes') { $('ajEu').value = S.eu; $('ajPar').value = S.par; $('notif').checked = S.notif; $('previa').checked = S.previa; $('previa').disabled = !S.notif; libera(); }
+}
+
+function responder(m) {
+  resp = m; $('resp').hidden = !m;
+  if (m) { $('resp').firstChild.textContent = 'Respondendo: ' + m.txt; $('txt').focus(); }
+}
+function ajusta() {
+  const t = $('txt'); t.style.height = '48px'; t.style.height = Math.min(t.scrollHeight, 140) + 'px';
+  $('enviar').disabled = !t.value.trim();
+}
+function enviar() {
+  const txt = $('txt').value.trim(); if (!txt) return;
+  N.enviar(txt, resp ? String(resp.id) : '');
+  $('txt').value = ''; ajusta(); responder(null); $('txt').focus();
+}
+
+// ---- eventos que chegam do app
+window.recebe = e => {
+  const noFim = $('lista').scrollHeight - $('lista').scrollTop - $('lista').clientHeight < 120;
+  const m = e.id && S.msgs.find(x => x.id === e.id);
+  if (e.k === 'msg') { if (!S.msgs.some(x => x.id === e.m.id)) S.msgs.push(e.m); lista(); if (noFim || e.m.eu) desce(); }
+  else if (e.k === 'st') { if (m && m.st < e.st) { m.st = e.st; lista(); } }
+  else if (e.k === 're') { if (m) { if (e.e) m.re = e.e; else delete m.re; lista(); if (noFim) desce(); } }
+  else if (e.k === 'dig') { if (digitando !== e.on) { digitando = e.on; estado(); lista(); if (noFim) desce(); } }
+  else if (e.k === 'estado') { E = e; estado(); conexao(); if (noFim) desce(); }
+  else if (e.k === 'atu') { atu = e; atualizacao(); }
+  else if (e.k === 'sis') { sis = e; libera(); }
+  else if (e.k === 'nome') { if (!S.apelido) { S.par = e.nome; $('par').textContent = S.par; } }
+  else if (e.k === 'pareado') { S.passo = 1; S.codigo = ''; ir('conversa'); if (!sis.aviso) N.liberar('aviso'); }
+};
+// botão voltar do Android: true quando a página tratou
+window.voltar = () => {
+  if (!$('veu').hidden) { fecha(); return true; }
+  if (S.tela === 'ajustes') { ir('conversa'); return true; }
+  if (S.tela === 'parear' && S.passo === 3) { S.passo = 1; parear(); return true; }
+  return false;
+};
+
+function folha(...n) { $('folha').replaceChildren(...n); $('veu').hidden = false; $('folha').querySelector('button').focus({focusVisible:false}); }
+const fecha = () => { $('veu').hidden = true; };
+const reage = (m, e) => N.reagir(String(m.id), m.re === e ? '' : e);
+function menu(m) {
+  const em = el('div', 'emojis');
+  ['❤️','😂','😍','😮','😢','👍'].forEach(e => { const b = el('button', m.re === e ? 'on' : '', e); b.onclick = () => { reage(m, e); fecha(); }; em.append(b); });
+  const ac = (txt, svg, f) => { const b = el('button', 'acao'); b.innerHTML = '<svg viewBox="0 0 24 24">' + svg + '</svg>'; b.append(txt); b.onclick = () => { fecha(); f(); }; return b; };
+  folha(em,
+    ac('Responder', '<path d="M9 7l-5 5 5 5M4 12h9a7 7 0 0 1 7 6"/>', () => responder(m)),
+    ac('Copiar', '<rect x="9" y="9" width="11" height="11" rx="3"/><path d="M5 15a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 1"/>', () => N.copiar(m.txt)),
+    ac('Apagar neste celular', '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', () => { N.apagar(String(m.id)); S.msgs = S.msgs.filter(x => x !== m); if (resp === m) responder(null); lista(); }));
+}
+function confirma(tit, txt, sim, f) {
+  const a = el('button', 'cheio', sim), b = el('button', 'leve', 'Cancelar');
+  a.onclick = () => { fecha(); f(); }; b.onclick = fecha;
+  folha(el('h2', '', tit), el('p', 'dim', txt), a, b);
+}
+
+// toque longo abre o menu, toque duplo dá um coração
+let tLongo, ult = {id:0, t:0};
+const alvo = e => { const d = e.target.closest('.m[data-id]'); return d && S.msgs.find(m => m.id == d.dataset.id); };
+L.addEventListener('pointerdown', e => { const m = alvo(e); clearTimeout(tLongo); if (m && e.button === 0) tLongo = setTimeout(menu, 450, m); });
+['pointerup', 'pointercancel', 'pointerleave', 'scroll'].forEach(n => L.addEventListener(n, () => clearTimeout(tLongo)));
+L.addEventListener('contextmenu', e => { const m = alvo(e); if (m) { e.preventDefault(); clearTimeout(tLongo); menu(m); } });
+L.addEventListener('click', e => { const m = alvo(e); if (!m) return; const n = Date.now(); if (ult.id === m.id && n - ult.t < 350) { reage(m, '❤️'); ult.t = 0; } else ult = {id:m.id, t:n}; });
+L.addEventListener('keydown', e => { const m = alvo(e); if (m && e.key === 'Enter') { e.preventDefault(); menu(m); } });
+
+let ultDig = 0;
+$('txt').oninput = () => { ajusta(); if ($('txt').value && Date.now() - ultDig > 3000) { ultDig = Date.now(); N.digitando(); } };
+L.addEventListener('scroll', () => { // chegou no topo: busca as anteriores
+  if (L.scrollTop > 200 || fimHist || !S.msgs.length || L.scrollHeight <= L.clientHeight) return;
+  const v = JSON.parse(N.antes(String(S.msgs[0].id)));
+  if (!v.length) { fimHist = true; return; }
+  const h = L.scrollHeight, y = L.scrollTop; S.msgs.unshift(...v); lista(); L.scrollTop = y + L.scrollHeight - h;
+});
+$('pend').lastChild.onclick = () => N.tentar();
+$('libera').lastChild.onclick = () => N.liberar($('libera').dataset.q);
+$('nova').lastChild.onclick = () => N.atualizar();
+$('versao').onclick = () => atu.fase === 'nova' ? N.atualizar() : N.procurar();
+$('versao').hidden = $('versao').previousElementSibling.hidden = $('bat').hidden = !window.Android;
+$('bat').onclick = () => { if (!sis.bateria) N.liberar('bateria'); };
+$('txt').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); enviar(); } };
+$('form').onsubmit = e => { e.preventDefault(); enviar(); };
+$('semResp').onclick = () => responder(null);
+$('abreAj').onclick = () => ir('ajustes');
+$('volta').onclick = () => ir('conversa');
+$('veu').onclick = e => { if (e.target === $('veu')) fecha(); };
+addEventListener('keydown', e => { if (e.key === 'Escape') fecha(); });
+addEventListener('resize', desce);
+$('ajEu').oninput = e => { S.eu = e.target.value.trim(); };
+$('ajEu').onchange = () => { if (S.eu) N.ajuste('eu', S.eu); };
+$('ajPar').oninput = e => { S.par = e.target.value.trim(); S.apelido = true; N.ajuste('par', S.par); };
+$('notif').onchange = e => { S.notif = e.target.checked; N.ajuste('notif', S.notif ? '1' : '0'); libera(); $('previa').disabled = !S.notif; };
+$('previa').onchange = e => { S.previa = e.target.checked; N.ajuste('previa', S.previa ? '1' : '0'); };
+$('limpar').onclick = () => confirma('Apagar o histórico?', 'As mensagens somem deste celular e não podem ser recuperadas, e as que ainda não foram entregues deixam de ser enviadas. No outro celular o histórico continua.', 'Apagar histórico', () => { N.limpar(); S.msgs = []; responder(null); ir('conversa'); });
+$('sair').onclick = () => confirma('Desfazer o pareamento?', 'As chaves são apagadas e este celular para de receber mensagens até vocês parearem de novo. O histórico continua aqui.', 'Desfazer pareamento', () => { N.desfazer(); S.passo = 1; S.codigo = ''; S.apelido = false; ir('parear'); });
+
+// ---- no navegador, faz o papel do app com um par simulado
+function simulado() {
+  const depois = (ms, f) => setTimeout(f, ms), nada = () => {};
+  let n = 100;
+  return {
+    criar: nada, atualizar: nada, procurar: nada, entrar: nada, desfazer: nada, ajuste: nada, naConversa: nada, estado: nada, digitando: nada, liberar: nada, apagar: nada, limpar: nada, tentar: nada,
+    antes: () => '[]',
+    copiar: t => navigator.clipboard?.writeText(t).catch(nada),
+    reagir: (id, e) => recebe({k:'re', id, e}),
+    enviar: (txt, rep) => {
+      const id = String(n++), m = {id, eu:1, txt, t:Date.now(), st:0}; if (rep) m.rep = rep;
+      recebe({k:'msg', m});
+      [400, 900, 1500].forEach((ms, i) => depois(ms, () => recebe({k:'st', id, st:i + 1})));
+      clearTimeout(tPar);
+      tPar = depois(1900, () => {
+        recebe({k:'dig', on:true});
+        tPar = depois(1800, () => {
+          recebe({k:'dig', on:false});
+          const f = ['Haha, combinado', 'Também te amo', 'Já respondo com calma', 'Boa ideia!'];
+          recebe({k:'msg', m:{id:String(n++), eu:0, txt:f[S.msgs.length % f.length], t:Date.now()}});
+        });
+      });
+    },
+  };
+}
+
+function inicia(d) {
+  if (PREVIA) { if (d && d.msgs) S = d; }
+  else {
+    const i = JSON.parse(N.inicio());
+    sis = i.sis; if (i.atu) atu = i.atu; E = {con:false, par:-1, visto:0, pend:0, prox:0};
+    S = {...S, ...i, tela:i.pareado ? 'conversa' : 'parear', passo:i.pareado || !i.codigo ? 1 : i.papel === 'a' ? 2 : 4};
+  }
+  S.msgs.forEach(m => { m.id = String(m.id); if (m.rep) m.rep = String(m.rep); });
+  cor(); ajusta(); atualizacao();
+  const h = location.hash.slice(1);
+  ir(PREVIA && ['parear', 'conversa', 'ajustes'].includes(h) ? h : S.tela);
+}
+const N = window.Android || (WEB ? NosWeb.criaPonte() : simulado());
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({...S, codigo:'', passo:1}));
+hot?.ready ? hot.ready(inicia) : inicia(hot?.data);
+}
+</script>
+</body>
+</html>
