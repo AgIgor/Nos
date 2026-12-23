@@ -81,9 +81,19 @@ header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:h
 #enviar{width:48px;height:48px;border-radius:50%;background:var(--cor);color:var(--sobre);display:grid;place-items:center;flex:none}
 #enviar:disabled{background:var(--soft);color:var(--dim)}
 
+#clipe{width:48px;height:48px;color:var(--dim)}
+.balao.com-foto{padding:4px}.com-foto .cita{margin:2px 2px 6px}.com-foto .leg{padding:6px 10px 5px}
+.foto{position:relative;display:block;width:min(260px,68vw);max-width:100%;border-radius:16px;overflow:hidden;background:color-mix(in srgb,currentColor 14%,transparent);cursor:pointer;padding:0;min-height:0}
+.foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.foto .mini{filter:blur(8px);transform:scale(1.1)}
+.foto span{position:absolute;left:8px;bottom:8px;background:#000a;color:#fff;font-size:13px;border-radius:12px;padding:3px 9px}
+#previa-foto{display:block;max-width:100%;max-height:46vh;margin:0 auto 14px;border-radius:16px}
+#ver{position:absolute;inset:0;background:#000;z-index:6;display:flex;flex-direction:column}
+#ver .area{flex:1;overflow:auto;display:grid;place-items:center;min-height:0}#ver img{max-width:100%;max-height:100%;touch-action:pan-x pan-y}
+#ver.zoom .area{display:block}#ver.zoom img{max-width:none;max-height:none;width:250%}
+#ver .barra{display:flex;justify-content:space-between;align-items:center;color:#fff;padding:8px}#ver .barra button{padding:0 14px;font-weight:600}#ver .ico:active{background:#fff3}
 /* menu da mensagem e confirmação */
 .veu{position:absolute;inset:0;background:#0007;display:flex;align-items:flex-end;z-index:5}
-.folha{background:var(--bg);width:100%;border-radius:28px 28px 0 0;padding:20px 20px 24px}
+.folha{background:var(--bg);width:100%;max-height:100%;overflow-y:auto;border-radius:28px 28px 0 0;padding:20px 20px 24px}
 .emojis{display:flex;justify-content:space-between;margin-bottom:12px}
 .emojis button{width:48px;height:48px;border-radius:50%;font-size:26px;line-height:1}
 .emojis button.on{background:var(--soft)}
@@ -145,6 +155,7 @@ header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:h
     <div class="faixa" id="pend" role="status" hidden><span></span><button>Tentar agora</button></div>
     <div id="resp" hidden><div></div><button class="ico" id="semResp" aria-label="Cancelar resposta"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
     <form id="form">
+      <button type="button" class="ico" id="clipe" aria-label="Enviar foto"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3.5 2.5L16 12l4.5 4"/></svg></button>
       <textarea id="txt" rows="1" maxlength="4000" placeholder="Mensagem" aria-label="Mensagem"></textarea>
       <button id="enviar" aria-label="Enviar" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
     </form>
@@ -170,6 +181,10 @@ header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:h
     </div>
   </section>
 
+  <div id="ver" role="dialog" aria-label="Foto" hidden>
+    <div class="barra"><button class="ico" id="verFecha" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="verSalva"></button></div>
+    <div class="area"><img alt="Foto em tela cheia"></div>
+  </div>
   <div class="veu" id="veu" hidden><div class="folha" id="folha" role="dialog" aria-modal="true"></div></div>
 </main>
 
@@ -202,7 +217,7 @@ const exemplo = () => [
 ];
 let S = {tela:'conversa', passo:1, eu:'Você', par:'Amor', cor:0, notif:true, previa:true, codigo:'', msgs:exemplo()};
 let resp = null, digitando = false, tPar = 0, fimHist = false;
-let E = {con:true, par:2, visto:0, pend:0, prox:0};      // conexão, minha e do par
+let E = {con:true, par:2, visto:0, pend:0, prox:0, fotos:true};      // conexão, minha e do par
 let sis = {aviso:true, bateria:true};                    // permissões do Android
 
 
@@ -231,8 +246,10 @@ function lista() {
     d.dataset.id = m.id; d.tabIndex = 0;
     const b = el('div', 'balao');
     const r = m.rep && S.msgs.find(x => x.id === m.rep);
-    if (r) b.append(el('span', 'cita', r.txt));
-    b.append(m.txt); d.append(b);
+    if (r) b.append(el('span', 'cita', r.txt || 'Foto'));
+    if (m.foto) { b.classList.add('com-foto'); b.append(quadro(m)); if (m.txt) b.append(el('div', 'leg', m.txt)); }
+    else b.append(m.txt);
+    d.append(b);
     if (fim) {
       const f = el('div', 'pe-m', hora(m.t));
       if (m.eu) { const i = ST[m.st] || NAO, s = el('span', m.st === 3 ? 'lida' : ''); s.title = i[0]; s.setAttribute('role', 'img'); s.setAttribute('aria-label', i[0]); s.innerHTML = '<svg viewBox="0 0 24 24">' + i[1] + '</svg>'; f.append(s); }
@@ -242,6 +259,55 @@ function lista() {
     L.append(d);
   });
   if (digitando) { const d = el('div', 'm fim'), b = el('div', 'balao pontos'); b.append(el('i'), el('i'), el('i')); d.append(b); L.append(d); }
+}
+// ---- fotos
+const imgs = new Map(), prog = {}; // a mesma <img> é reaproveitada a cada redesenho, para não piscar
+function poeFonte(i, id) { if (window.Android) i.src = 'https://nos.local/foto/' + id; else N.urlFoto(id).then(u => { i.src = u; }); }
+function quadro(m) {
+  const f = m.foto, q = el('button', 'foto'), p = prog[m.id];
+  q.style.aspectRatio = Math.min(Math.max(f.w / f.h, .6), 2.2); q.setAttribute('aria-label', m.fotoOk ? 'Abrir foto' : 'Foto chegando');
+  if (f.mini) { const i = el('img', 'mini'); i.alt = ''; i.src = 'data:image/jpeg;base64,' + f.mini; q.append(i); }
+  if (m.fotoOk) {
+    let i = imgs.get(m.id);
+    if (!i) { i = el('img'); i.alt = ''; i.draggable = false; poeFonte(i, m.id); imgs.set(m.id, i); }
+    q.append(i);
+  }
+  const t = f.perdida && !m.fotoOk ? 'Foto indisponível' : !m.fotoOk ? 'Recebendo' + (p ? ' ' + p : '…') : m.eu && m.st >= 0 && m.st < 2 ? (E.con && E.par > 0 ? 'Enviando' + (p ? ' ' + p : '…') : 'Aguardando conexão') : '';
+  if (t) q.append(el('span', '', t));
+  return q;
+}
+let vendo = null;
+function ver(m) {
+  vendo = m; const i = $('ver').querySelector('img'); poeFonte(i, m.id); $('ver').classList.remove('zoom');
+  $('verSalva').textContent = 'Salvar na galeria'; $('verSalva').hidden = !window.Android; $('ver').hidden = false; $('verFecha').focus({focusVisible:false});
+}
+const fechaFoto = () => { $('ver').hidden = true; $('ver').querySelector('img').removeAttribute('src'); vendo = null; };
+function mandaFoto(e) {
+  if (e.erro) return recado('Não deu certo', e.erro);
+  const i = el('img'), l = el('label', 'campo'), t = el('input'), a = el('button', 'cheio', 'Enviar foto'), c = el('button', 'leve', 'Cancelar'), f = el('form');
+  i.id = 'previa-foto'; i.alt = 'Foto escolhida'; i.src = e.url; i.width = e.w; i.height = e.h; i.style.height = 'auto'; i.style.width = 'auto';
+  t.id = 'legenda'; t.maxLength = 1000; t.autocomplete = 'off'; t.placeholder = 'Legenda (opcional)'; t.setAttribute('aria-label', 'Legenda'); l.append(t);
+  c.type = 'button'; c.onclick = fecha;
+  f.onsubmit = v => { v.preventDefault(); fecha(); N.enviarFoto(t.value.trim(), resp ? String(resp.id) : ''); responder(null); };
+  f.append(i, l, a, c); folha(f); document.activeElement.blur();
+}
+// no navegador: escolhe, reduz e limpa a foto (no Android quem faz isso é Fotos.java)
+let fotoWeb = null; window.fotoPronta = () => fotoWeb;
+function escolheWeb() {
+  const f = $('arqFoto') || document.body.appendChild(Object.assign(el('input'), {type:'file', accept:'image/*', id:'arqFoto', hidden:true}));
+  f.value = '';
+  f.onchange = async () => {
+    try {
+      const b = await createImageBitmap(f.files[0], {imageOrientation:'from-image'}), k = Math.min(1, 1280 / Math.max(b.width, b.height));
+      const jpg = async (w, h, q) => { const c = el('canvas'), x = c.getContext('2d'); c.width = w; c.height = h; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(b, 0, 0, w, h); return new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/jpeg', q))).arrayBuffer()); };
+      const w = Math.max(1, Math.round(b.width * k)), h = Math.max(1, Math.round(b.height * k)), z = 24 / Math.max(w, h);
+      let j; for (let q = .82; q >= .4 && (!j || j.length > 350 * 1024); q -= .14) j = await jpg(w, h, q);
+      const mini = btoa(String.fromCharCode(...await jpg(Math.max(1, Math.round(w * z)), Math.max(1, Math.round(h * z)), .5)));
+      fotoWeb = {bytes:j, w, h, mini, url:URL.createObjectURL(new Blob([j], {type:'image/jpeg'}))};
+      recebe({k:'foto', url:fotoWeb.url, w, h});
+    } catch (e) { console.warn(e); recebe({k:'foto', erro:'Não consegui abrir esta imagem.'}); }
+  };
+  f.click();
 }
 const desce = () => { $('lista').scrollTop = 1e9; };
 const quando = t => { const d = dia(t); return d === 'Hoje' ? 'às ' + hora(t) : d.toLowerCase() + ' às ' + hora(t); };
@@ -327,7 +393,7 @@ function ir(t) {
 
 function responder(m) {
   resp = m; $('resp').hidden = !m;
-  if (m) { $('resp').firstChild.textContent = 'Respondendo: ' + m.txt; $('txt').focus(); }
+  if (m) { $('resp').firstChild.textContent = 'Respondendo: ' + (m.txt || 'foto'); $('txt').focus(); }
 }
 function ajusta() {
   const t = $('txt'); t.style.height = '48px'; t.style.height = Math.min(t.scrollHeight, 140) + 'px';
@@ -344,10 +410,13 @@ window.recebe = e => {
   const noFim = $('lista').scrollHeight - $('lista').scrollTop - $('lista').clientHeight < 120;
   const m = e.id && S.msgs.find(x => x.id === e.id);
   if (e.k === 'msg') { if (!S.msgs.some(x => x.id === e.m.id)) S.msgs.push(e.m); lista(); if (noFim || e.m.eu) desce(); }
+  else if (e.k === 'ft') { if (e.ok) { delete prog[e.id]; if (m) m.fotoOk = 1; } else prog[e.id] = e.feito + ' de ' + e.tot; if (m) { lista(); if (noFim) desce(); } }
+  else if (e.k === 'foto') mandaFoto(e);
+  else if (e.k === 'salva') $('verSalva').textContent = e.ok ? 'Salva na galeria' : 'Não consegui salvar';
   else if (e.k === 'st') { if (m && m.st < e.st) { m.st = e.st; lista(); } }
   else if (e.k === 're') { if (m) { if (e.e) m.re = e.e; else delete m.re; lista(); if (noFim) desce(); } }
   else if (e.k === 'dig') { if (digitando !== e.on) { digitando = e.on; estado(); lista(); if (noFim) desce(); } }
-  else if (e.k === 'estado') { E = e; estado(); conexao(); if (noFim) desce(); }
+  else if (e.k === 'estado') { const mudou = E.con !== e.con || E.par !== e.par; E = e; if (mudou && S.msgs.some(m => m.foto && m.eu && m.st < 2)) lista(); estado(); conexao(); if (noFim) desce(); }
   else if (e.k === 'atu') { atu = e; atualizacao(); }
   else if (e.k === 'bk') backup(e);
   else if (e.k === 'sis') { sis = e; libera(); }
@@ -356,6 +425,7 @@ window.recebe = e => {
 };
 // botão voltar do Android: true quando a página tratou
 window.voltar = () => {
+  if (!$('ver').hidden) { fechaFoto(); return true; }
   if (!$('veu').hidden) { fecha(); return true; }
   if (S.tela === 'ajustes') { ir('conversa'); return true; }
   if (S.tela === 'parear' && S.passo === 3) { S.passo = 1; parear(); return true; }
@@ -371,8 +441,8 @@ function menu(m) {
   const ac = (txt, svg, f) => { const b = el('button', 'acao'); b.innerHTML = '<svg viewBox="0 0 24 24">' + svg + '</svg>'; b.append(txt); b.onclick = () => { fecha(); f(); }; return b; };
   folha(em,
     ac('Responder', '<path d="M9 7l-5 5 5 5M4 12h9a7 7 0 0 1 7 6"/>', () => responder(m)),
-    ac('Copiar', '<rect x="9" y="9" width="11" height="11" rx="3"/><path d="M5 15a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 1"/>', () => N.copiar(m.txt)),
-    ac('Apagar neste celular', '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', () => { N.apagar(String(m.id)); S.msgs = S.msgs.filter(x => x !== m); if (resp === m) responder(null); lista(); }));
+    ...m.txt ? [ac('Copiar', '<rect x="9" y="9" width="11" height="11" rx="3"/><path d="M5 15a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 1"/>', () => N.copiar(m.txt))] : [],
+    ac('Apagar neste celular', '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', () => { N.apagar(String(m.id)); S.msgs = S.msgs.filter(x => x !== m); imgs.delete(m.id); if (resp === m) responder(null); lista(); }));
 }
 // ---- backup
 function pedeSenha(nova, erro) {
@@ -408,13 +478,13 @@ function confirma(tit, txt, sim, f) {
 }
 
 // toque longo abre o menu, toque duplo dá um coração
-let tLongo, ult = {id:0, t:0};
+let tLongo, longo = false, ult = {id:0, t:0};
 const alvo = e => { const d = e.target.closest('.m[data-id]'); return d && S.msgs.find(m => m.id == d.dataset.id); };
-L.addEventListener('pointerdown', e => { const m = alvo(e); clearTimeout(tLongo); if (m && e.button === 0) tLongo = setTimeout(menu, 450, m); });
+L.addEventListener('pointerdown', e => { const m = alvo(e); clearTimeout(tLongo); longo = false; if (m && e.button === 0) tLongo = setTimeout(() => { longo = true; menu(m); }, 450); });
 ['pointerup', 'pointercancel', 'pointerleave', 'scroll'].forEach(n => L.addEventListener(n, () => clearTimeout(tLongo)));
 L.addEventListener('contextmenu', e => { const m = alvo(e); if (m) { e.preventDefault(); clearTimeout(tLongo); menu(m); } });
-L.addEventListener('click', e => { const m = alvo(e); if (!m) return; const n = Date.now(); if (ult.id === m.id && n - ult.t < 350) { reage(m, '❤️'); ult.t = 0; } else ult = {id:m.id, t:n}; });
-L.addEventListener('keydown', e => { const m = alvo(e); if (m && e.key === 'Enter') { e.preventDefault(); menu(m); } });
+L.addEventListener('click', e => { const m = alvo(e); if (!m || longo) return; if (e.target.closest('.foto')) { if (m.fotoOk) ver(m); return; } const n = Date.now(); if (ult.id === m.id && n - ult.t < 350) { reage(m, '❤️'); ult.t = 0; } else ult = {id:m.id, t:n}; });
+L.addEventListener('keydown', e => { const m = alvo(e); if (m && e.key === 'Enter' && !e.target.closest('.foto')) { e.preventDefault(); menu(m); } });
 
 let ultDig = 0;
 $('txt').oninput = () => { ajusta(); if ($('txt').value && Date.now() - ultDig > 3000) { ultDig = Date.now(); N.digitando(); } };
@@ -435,11 +505,19 @@ $('versao').hidden = $('versao').previousElementSibling.hidden = $('bat').hidden
 $('bat').onclick = () => { if (!sis.bateria) N.liberar('bateria'); };
 $('txt').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); enviar(); } };
 $('form').onsubmit = e => { e.preventDefault(); enviar(); };
+$('clipe').onclick = () => {
+  const n = S.par || 'Seu par';
+  if (!E.fotos) return recado('Ainda não dá para enviar fotos', n + ' precisa estar na versão 1.4 e ter aberto o app depois de atualizar.');
+  window.Android ? N.escolherFoto() : escolheWeb();
+};
+$('verFecha').onclick = fechaFoto;
+$('verSalva').onclick = () => { if (vendo) { $('verSalva').textContent = 'Salvando…'; N.salvarFoto(vendo.id); } };
+$('ver').querySelector('.area').ondblclick = () => $('ver').classList.toggle('zoom');
 $('semResp').onclick = () => responder(null);
 $('abreAj').onclick = () => ir('ajustes');
 $('volta').onclick = () => ir('conversa');
 $('veu').onclick = e => { if (e.target === $('veu')) fecha(); };
-addEventListener('keydown', e => { if (e.key === 'Escape') fecha(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') $('ver').hidden ? fecha() : fechaFoto(); });
 addEventListener('resize', desce);
 $('ajEu').oninput = e => { S.eu = e.target.value.trim(); };
 $('ajEu').onchange = () => { if (S.eu) N.ajuste('eu', S.eu); };
@@ -452,14 +530,15 @@ $('sair').onclick = () => confirma('Desfazer o pareamento?', 'As chaves são apa
 // ---- no navegador, faz o papel do app com um par simulado
 function simulado() {
   const depois = (ms, f) => setTimeout(f, ms), nada = () => {};
-  let n = 100;
-  return {
+  let n = 100; const fotosSim = {}, ponte = {
     criar: nada, atualizar: nada, procurar: nada, entrar: nada, desfazer: nada, ajuste: nada, naConversa: nada, estado: nada, digitando: nada, liberar: nada, apagar: nada, limpar: nada, tentar: nada,
     antes: () => '[]',
     copiar: t => navigator.clipboard?.writeText(t).catch(nada),
     reagir: (id, e) => recebe({k:'re', id, e}),
-    enviar: (txt, rep) => {
-      const id = String(n++), m = {id, eu:1, txt, t:Date.now(), st:0}; if (rep) m.rep = rep;
+    urlFoto: async id => fotosSim[id],
+    enviarFoto: (txt, rep) => { const f = fotoWeb; fotosSim[n] = f.url; ponte.enviar(txt, rep, {w:f.w, h:f.h, mini:f.mini}); },
+    enviar: (txt, rep, foto) => {
+      const id = String(n++), m = {id, eu:1, txt, t:Date.now(), st:0}; if (rep) m.rep = rep; if (foto) { m.foto = foto; m.fotoOk = 1; }
       recebe({k:'msg', m});
       [400, 900, 1500].forEach((ms, i) => depois(ms, () => recebe({k:'st', id, st:i + 1})));
       clearTimeout(tPar);
@@ -473,6 +552,7 @@ function simulado() {
       });
     },
   };
+  return ponte;
 }
 
 function inicia(d) {

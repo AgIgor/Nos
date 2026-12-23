@@ -2,9 +2,9 @@
 // guarda histórico e chaves no localStorage e só recebe com a página aberta.
 (() => {
 const URL_MQTT = 'wss://broker.hivemq.com:8884/mqtt', KEEP = 480;
-const REENVIO = [20, 60, 120, 300, 600, 900], RECONEXAO = [2, 5, 15, 30, 60, 120, 300], JANELA = 5;
+const REENVIO = [20, 60, 120, 300, 600, 900], RECONEXAO = [2, 5, 15, 30, 60, 120, 300], JANELA = 5, PARTE = 32768, MAX_PARTES = 64;
 const utf = s => new TextEncoder().encode(s), txt = b => new TextDecoder().decode(b);
-const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))), de64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const b64 = b => { let s = ''; b = new Uint8Array(b); for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); }, de64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join('');
 const junta = (...a) => { const r = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { r.set(x, i); i += x.length; } return r; };
 const S = crypto.subtle, EC = {name:'ECDH', namedCurve:'P-256'};
@@ -70,8 +70,9 @@ class Mqtt {
 
 /** Todas as operações passam por uma fila única, como no Java. */
 class Motor {
-  constructor(d, salva, evento) {
-    Object.assign(this, {d, salva, evento, par:-1, ps:0, po:0, envios:new Map(), pids:new Map(), ses:0, falhas:0, ger:0, visivelV:false, erro:'', fila:Promise.resolve()});
+  constructor(d, salva, evento, fotos = memoria()) {
+    d.partes ||= {};
+    Object.assign(this, {d, salva, evento, fotos, par:-1, ps:0, po:0, envios:new Map(), pids:new Map(), ses:0, falhas:0, ger:0, visivelV:false, erro:'', fila:Promise.resolve()});
     this.carrega();
     this.pulso = setInterval(() => this.bate(), 120000); this.pulso.unref?.();
   }
@@ -101,7 +102,7 @@ class Motor {
     });
   }
   apagaChaves() {
-    for (const k of ['papel', 'secreta', 'publica', 'publicaDele', 'cliente', 'codigo', 'chaveCodigo', 'chaveOla', 'topicoOla', 'topico', 'chaveA', 'chaveB', 'visto']) delete this.c[k];
+    for (const k of ['papel', 'secreta', 'publica', 'publicaDele', 'cliente', 'codigo', 'chaveCodigo', 'chaveOla', 'topicoOla', 'topico', 'chaveA', 'chaveB', 'visto', 'vDele']) delete this.c[k];
     this.ps = this.po = 0; this.par = -1;
   }
   desfazer() {
@@ -134,7 +135,7 @@ class Motor {
   }
   solta(edu) { clearTimeout(this.tRec); clearTimeout(this.tOla); const m = this.m; this.m = null; this.par = -1; if (m) edu ? m.encerra() : m.corta(); this.estado(); }
   async manda(t, o, qos = 1, ret = false) { if (!this.m?.pronto) return 0; const d = await cifra(this.minha, t, utf(JSON.stringify(o))); return this.m ? this.m.publica(t, d, qos, ret) : 0; }
-  status() { if (this.top) return this.manda(this.top + '/' + this.papel + '/s', {on:this.visivelV ? 2 : 1, s:this.ses, n:++this.ordem, nome:this.c.eu || ''}, 1, true); }
+  status() { if (this.top) return this.manda(this.top + '/' + this.papel + '/s', {on:this.visivelV ? 2 : 1, s:this.ses, n:++this.ordem, v:2, nome:this.c.eu || ''}, 1, true); }
   visivel(v) { this.faz(async () => { if (this.visivelV === v) return; this.visivelV = v; await this.status(); if (v) { await this.lidas(); this.estado(); } }); }
 
   async ola() { clearTimeout(this.tOla); if (!this.m || !this.topOla) return; await this.mandaOla(); if (!this.top) this.tOla = this.depois(3, () => this.ola()); }
@@ -164,13 +165,26 @@ class Motor {
     if (this.topOla) { this.m?.larga(this.topOla); for (const k of ['codigo', 'chaveCodigo', 'chaveOla', 'topicoOla']) delete this.c[k]; this.salva(); this.carrega(); }
     if (t.endsWith('/s')) return this.recebeStatus(o);
     if (o.k === 'dig') { this.evento({k:'dig', on:true}); clearTimeout(this.tDig); this.tDig = setTimeout(() => this.evento({k:'dig', on:false}), 5000); return; }
-    if (o.k === 'ack') { this.c.visto = Date.now(); if (this.tira(o.i)) this.sobe(o.i, 2); this.salva(); return this.varre(); }
+    if (o.k === 'ack') { this.c.visto = Date.now(); 
+      if (this.tira(o.i)) {
+        const id = o.i.split('.')[0], resta = Object.keys(this.d.fila).filter(k => k.split('.')[0] === id).length, m = id !== o.i && this.msg(id);
+        if (m) this.evento({k:'ft', id, feito:m.foto.n - resta, tot:m.foto.n});
+        if (!resta) this.sobe(id, 2);
+      }
+      this.salva(); return this.varre(); }
     const D = this.d;
     if (!D.ids[o.i]) {
       if (o.k === 'msg') {
-        const m = {id:o.id, eu:0, txt:o.txt, t:o.t, st:2}; if (o.rep) m.rep = o.rep; D.msgs.push(m);
+        const m = {id:o.id, eu:0, txt:o.txt, t:o.t, st:2}; if (o.rep) m.rep = o.rep;
+        if (o.foto) { if (!(o.foto.n > 0 && o.foto.n <= MAX_PARTES)) return; const {w, h, tam, n, mini} = o.foto; m.foto = {w:+w, h:+h, tam, n, mini:/^[\w+/=]{0,6000}$/.test(mini) ? mini : ''}; m.fotoOk = 0; }
+        D.msgs.push(m);
         clearTimeout(this.tDig); this.evento({k:'dig', on:false}); this.evento({k:'msg', m:{...m}, visivel:this.visivelV});
-        if (this.visivelV) { clearTimeout(this.tLe); this.tLe = this.depois(.25, () => this.visivelV && this.lidas()); }
+        if (m.foto) await this.confere(m.id); this.logo();
+      } else if (o.k === 'pt') {
+        const b = de64(o.d);
+        if (o.n >= 0 && o.n < MAX_PARTES && b.length <= PARTE && (this.msg(o.id) || !D.ids[o.id])) {
+          await this.fotos.put(o.id + '.' + o.n, b); (D.partes[o.id] ||= {})[o.n] = 1; await this.confere(o.id);
+        }
       } else if (o.k === 're') {
         const m = this.msg(o.id); if (!m && !D.ids[o.id]) return;
         if (m && o.t >= (m.ret || 0)) { m.re = o.e; m.ret = o.t; this.evento({k:'re', id:o.id, e:o.e}); }
@@ -183,14 +197,33 @@ class Motor {
     const n = o.n ?? Infinity; if (o.s < this.ps || o.s === this.ps && n < this.po) return;
     this.ps = o.s; this.po = n; const antes = this.par; this.par = o.on;
     if (this.par > 0 || antes > 0) this.c.visto = Date.now();
+    if ('n' in o) this.c.vDele = o.v || 1;
     if (o.nome && o.nome !== this.c.nomeDele) { this.c.nomeDele = o.nome; this.evento({k:'nome', nome:o.nome}); }
     this.salva(); if (this.par > 0 && antes <= 0) { this.envios.clear(); await this.varre(); } this.estado();
+  }
+  logo() { if (this.visivelV) { clearTimeout(this.tLe); this.tLe = this.depois(.25, () => this.visivelV && this.lidas()); } }
+  async confere(id) {
+    const m = this.msg(id), p = Object.keys(this.d.partes[id] || {}); if (!m?.foto || m.fotoOk) return;
+    const n = m.foto.n; if (p.length < n) return this.evento({k:'ft', id, feito:p.length, tot:n});
+    const bs = []; for (let i = 0; i < n; i++) bs.push(await this.fotos.get(id + '.' + i));
+    await this.fotos.put(id, junta(...bs)); for (let i = 0; i < n; i++) await this.fotos.del(id + '.' + i);
+    delete this.d.partes[id]; m.fotoOk = 1; this.salva(); this.evento({k:'ft', id, feito:n, tot:n, ok:true}); this.logo();
+  }
+  enviarFoto(jpeg, w, h, mini, t, rep) {
+    this.faz(async () => {
+      const n = Math.ceil(jpeg.length / PARTE); if (n < 1 || n > MAX_PARTES) return;
+      const id = novoId(), foto = {w, h, tam:jpeg.length, n, mini}, m = {id, eu:1, txt:t, t:Date.now(), st:0, foto, fotoOk:1}, e = {k:'msg', id, txt:t, t:m.t, foto};
+      if (rep) m.rep = e.rep = rep;
+      await this.fotos.put(id, jpeg); this.d.ids[id] = 1; this.d.msgs.push(m); this.poe(id, e);
+      for (let i = 0; i < n; i++) this.d.fila[id + '.' + i] = {k:'pt', id, n:i, i:id + '.' + i};
+      this.salva(); this.evento({k:'msg', m:{...m}}); return this.varre();
+    });
   }
   msg(id) { return this.d.msgs.find(m => m.id === id); }
   tira(i) { this.envios.delete(i); const h = i in this.d.fila; delete this.d.fila[i]; return h; }
   sobe(id, st) { const m = this.msg(id); if (!m || !m.eu || m.st >= st) return; m.st = st; this.evento({k:'st', id, st}); if (st === 3) this.tira(id); this.salva(); }
   async lidas() {
-    const ids = this.d.msgs.filter(m => !m.eu && m.st < 3).map(m => (m.st = 3, m.id));
+    const ids = this.d.msgs.filter(m => !m.eu && m.st < 3 && (!m.foto || m.fotoOk)).map(m => (m.st = 3, m.id));
     for (let i = 0; i < ids.length; i += 100) this.poe(novoId(), {k:'lida', ids:ids.slice(i, i + 100)});
     if (ids.length) await this.varre();
   }
@@ -200,10 +233,13 @@ class Motor {
     if (this.m?.pronto && this.top) {
       const agora = Date.now(); let prox = Infinity, v = 0;
       for (const e of this.envios.values()) if (e.voando && e.prox > agora) v++;
-      for (const [i, o] of Object.entries(this.d.fila)) {
+      const tudo = Object.entries(this.d.fila), pt = ([, o]) => o.k === 'pt';
+      for (let [i, o] of [...tudo.filter(x => !pt(x)), ...(this.par > 0 ? tudo.filter(pt) : [])]) {
         let e = this.envios.get(i); if (!e) this.envios.set(i, e = {n:0, prox:0});
         if (e.prox <= agora) {
-          if (v >= JANELA) break; v++; e.voando = true;
+          if (v >= JANELA) break;
+          if (o.k === 'pt') { const f = await this.fotos.get(o.id); if (!f) { this.tira(i); continue; } o = {...o, d:b64(f.slice(o.n * PARTE, (o.n + 1) * PARTE))}; }
+          v++; e.voando = true;
           const p = await this.manda(this.top + '/' + this.outro, o); if (p) this.pids.set(p, i);
           e.prox = agora + 1000 * REENVIO[Math.min(e.n++, 5)];
         }
@@ -214,8 +250,8 @@ class Motor {
     this.estado();
   }
   estado() {
-    const p = Object.entries(this.d.fila).filter(([, o]) => o.k === 'msg'), x = p.map(([i]) => this.envios.get(i)?.prox).filter(Boolean);
-    this.evento({k:'estado', con:!!this.m?.pronto, par:this.par, visto:this.c.visto || 0, pend:p.length, prox:x.length ? Math.min(...x) : 0, erro:this.erro});
+    const p = Object.entries(this.d.fila).filter(([, o]) => o.k === 'msg' || o.k === 'pt'), x = p.map(([i]) => this.envios.get(i)?.prox).filter(Boolean);
+    this.evento({k:'estado', con:!!this.m?.pronto, par:this.par, visto:this.c.visto || 0, pend:new Set(p.map(([i]) => i.split('.')[0])).size, fotos:this.c.vDele > 1, prox:x.length ? Math.min(...x) : 0, erro:this.erro});
   }
   enviar(t, rep) {
     this.faz(() => {
@@ -225,19 +261,25 @@ class Motor {
     });
   }
   reagir(id, e) { this.faz(() => { const m = this.msg(id), t = Date.now(); if (m) { m.re = e; m.ret = t; } this.poe(novoId(), {k:'re', id, e, t}); this.evento({k:'re', id, e}); return this.varre(); }); }
-  apagar(id) { this.faz(() => { this.d.msgs = this.d.msgs.filter(m => m.id !== id); this.tira(id); this.salva(); this.estado(); }); }
+  apagar(id) { this.faz(() => { this.d.msgs = this.d.msgs.filter(m => m.id !== id); for (const k of Object.keys(this.d.fila)) if (k.split('.')[0] === id) this.tira(k); this.salva(); this.estado(); return this.fotos.del(id); }); }
   limpar() { this.faz(() => { this.d.msgs = []; this.d.fila = {}; this.envios.clear(); this.salva(); this.estado(); }); }
   digitando() { this.faz(() => { if (this.top && this.par > 0) return this.manda(this.top + '/' + this.outro, {k:'dig'}, 0); }); }
   tentar() { this.faz(() => { this.envios.clear(); if (!this.m) { this.falhas = 0; return this.conecta(); } return this.varre(); }); }
 }
-const vazio = () => ({cfg:{}, msgs:[], fila:{}, ids:{}});
+const vazio = () => ({cfg:{}, msgs:[], fila:{}, ids:{}, partes:{}});
+const memoria = () => { const m = new Map(); return {get:async k => m.get(k), put:async (k, v) => void m.set(k, v), del:async k => void m.delete(k)}; };
+function indexado(nome) {
+  const db = new Promise((ok, no) => { const r = indexedDB.open(nome, 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const op = (modo, f) => db.then(d => new Promise((ok, no) => { const r = f(d.transaction('f', modo).objectStore('f')); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
+  return {get:k => op('readonly', s => s.get(k)), put:(k, v) => op('readwrite', s => s.put(v, k)), del:k => op('readwrite', s => s.delete(k))};
+}
 
 /** A mesma ponte que o app Android oferece à página. ?p=2 no endereço abre outra pessoa no mesmo navegador. */
 function criaPonte() {
   const chave = 'nos' + (new URLSearchParams(location.search).get('p') || '');
   let d = vazio(); try { d = JSON.parse(localStorage.getItem(chave)) || d; } catch {}
   const salva = () => { try { localStorage.setItem(chave, JSON.stringify(d)); } catch (e) { console.warn(e); } };
-  const m = new Motor(d, salva, e => window.recebe?.(e)), c = d.cfg;
+  const fotos = indexado(chave), urls = {}, m = new Motor(d, salva, e => window.recebe?.(e), fotos), c = d.cfg;
   let conversa = false; const ve = () => m.visivel(conversa && document.visibilityState === 'visible');
   document.addEventListener('visibilitychange', ve); addEventListener('online', () => m.tentar());
   return {
@@ -245,6 +287,8 @@ function criaPonte() {
       notif:c.notif !== '0', previa:c.previa !== '0', msgs:d.msgs.slice(-100), sis:{aviso:true, bateria:true}, versao:'web'}); },
     antes: id => { const i = d.msgs.findIndex(x => x.id === id); return JSON.stringify(i < 1 ? [] : d.msgs.slice(Math.max(0, i - 100), i)); },
     criar: x => { m.parear(x, 'a'); }, entrar: x => { m.parear(x, 'b'); }, desfazer: () => { m.desfazer(); delete c.par; delete c.nomeDele; salva(); },
+    enviarFoto: (t, r) => { const f = globalThis.fotoPronta(); m.enviarFoto(f.bytes, f.w, f.h, f.mini, t, r); },
+    urlFoto: id => urls[id] ||= fotos.get(id).then(b => URL.createObjectURL(new Blob([b], {type:'image/jpeg'}))),
     enviar: (t, r) => m.enviar(t, r), reagir: (i, e) => m.reagir(i, e), apagar: i => m.apagar(i), limpar: () => m.limpar(), digitando: () => m.digitando(), tentar: () => m.tentar(),
     estado: () => m.faz(() => m.estado()), naConversa: v => { conversa = v; ve(); },
     ajuste: (k, v) => { if (v) c[k] = v; else delete c[k]; salva(); if (k === 'eu') m.faz(() => m.status()); },
