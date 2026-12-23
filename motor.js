@@ -135,7 +135,7 @@ class Motor {
   }
   solta(edu) { clearTimeout(this.tRec); clearTimeout(this.tOla); const m = this.m; this.m = null; this.par = -1; if (m) edu ? m.encerra() : m.corta(); this.estado(); }
   async manda(t, o, qos = 1, ret = false) { if (!this.m?.pronto) return 0; const d = await cifra(this.minha, t, utf(JSON.stringify(o))); return this.m ? this.m.publica(t, d, qos, ret) : 0; }
-  status() { if (this.top) return this.manda(this.top + '/' + this.papel + '/s', {on:this.visivelV ? 2 : 1, s:this.ses, n:++this.ordem, v:2, nome:this.c.eu || ''}, 1, true); }
+  status() { if (this.top) return this.manda(this.top + '/' + this.papel + '/s', {on:this.visivelV ? 2 : 1, s:this.ses, n:++this.ordem, v:3, nome:this.c.eu || ''}, 1, true); }
   visivel(v) { this.faz(async () => { if (this.visivelV === v) return; this.visivelV = v; await this.status(); if (v) { await this.lidas(); this.estado(); } }); }
 
   async ola() { clearTimeout(this.tOla); if (!this.m || !this.topOla) return; await this.mandaOla(); if (!this.top) this.tOla = this.depois(3, () => this.ola()); }
@@ -176,7 +176,7 @@ class Motor {
     if (!D.ids[o.i]) {
       if (o.k === 'msg') {
         const m = {id:o.id, eu:0, txt:o.txt, t:o.t, st:2}; if (o.rep) m.rep = o.rep;
-        if (o.foto) { if (!(o.foto.n > 0 && o.foto.n <= MAX_PARTES)) return; const {w, h, tam, n, mini} = o.foto; m.foto = {w:+w, h:+h, tam, n, mini:/^[\w+/=]{0,6000}$/.test(mini) ? mini : ''}; m.fotoOk = 0; }
+        if (o.foto) { if (!(o.foto.n > 0 && o.foto.n <= MAX_PARTES)) return; const {tipo, dur, onda, w, h, tam, n, mini} = o.foto; m.foto = tipo === 'audio' ? {tipo, dur:+dur, onda:/^\d{0,60}$/.test(onda) ? onda : '', tam, n} : {w:+w, h:+h, tam, n, mini:/^[\w+/=]{0,6000}$/.test(mini) ? mini : ''}; m.fotoOk = 0; }
         D.msgs.push(m);
         clearTimeout(this.tDig); this.evento({k:'dig', on:false}); this.evento({k:'msg', m:{...m}, visivel:this.visivelV});
         if (m.foto) await this.confere(m.id); this.logo();
@@ -209,10 +209,12 @@ class Motor {
     await this.fotos.put(id, junta(...bs)); for (let i = 0; i < n; i++) await this.fotos.del(id + '.' + i);
     delete this.d.partes[id]; m.fotoOk = 1; this.salva(); this.evento({k:'ft', id, feito:n, tot:n, ok:true}); this.logo();
   }
-  enviarFoto(jpeg, w, h, mini, t, rep) {
+  enviarFoto(jpeg, w, h, mini, t, rep) { this.anexa(jpeg, {w, h, mini}, t, rep); }
+  enviarAudio(som, dur, onda, rep) { this.anexa(som, {tipo:'audio', dur, onda}, '', rep); }
+  anexa(jpeg, dados, t, rep) {
     this.faz(async () => {
       const n = Math.ceil(jpeg.length / PARTE); if (n < 1 || n > MAX_PARTES) return;
-      const id = novoId(), foto = {w, h, tam:jpeg.length, n, mini}, m = {id, eu:1, txt:t, t:Date.now(), st:0, foto, fotoOk:1}, e = {k:'msg', id, txt:t, t:m.t, foto};
+      const id = novoId(), foto = {...dados, tam:jpeg.length, n}, m = {id, eu:1, txt:t, t:Date.now(), st:0, foto, fotoOk:1}, e = {k:'msg', id, txt:t, t:m.t, foto};
       if (rep) m.rep = e.rep = rep;
       await this.fotos.put(id, jpeg); this.d.ids[id] = 1; this.d.msgs.push(m); this.poe(id, e);
       for (let i = 0; i < n; i++) this.d.fila[id + '.' + i] = {k:'pt', id, n:i, i:id + '.' + i};
@@ -251,7 +253,7 @@ class Motor {
   }
   estado() {
     const p = Object.entries(this.d.fila).filter(([, o]) => o.k === 'msg' || o.k === 'pt'), x = p.map(([i]) => this.envios.get(i)?.prox).filter(Boolean);
-    this.evento({k:'estado', con:!!this.m?.pronto, par:this.par, visto:this.c.visto || 0, pend:new Set(p.map(([i]) => i.split('.')[0])).size, fotos:this.c.vDele > 1, prox:x.length ? Math.min(...x) : 0, erro:this.erro});
+    this.evento({k:'estado', con:!!this.m?.pronto, par:this.par, visto:this.c.visto || 0, pend:new Set(p.map(([i]) => i.split('.')[0])).size, fotos:this.c.vDele > 1, audios:this.c.vDele > 2, prox:x.length ? Math.min(...x) : 0, erro:this.erro});
   }
   enviar(t, rep) {
     this.faz(() => {
@@ -288,6 +290,7 @@ function criaPonte() {
     antes: id => { const i = d.msgs.findIndex(x => x.id === id); return JSON.stringify(i < 1 ? [] : d.msgs.slice(Math.max(0, i - 100), i)); },
     criar: x => { m.parear(x, 'a'); }, entrar: x => { m.parear(x, 'b'); }, desfazer: () => { m.desfazer(); delete c.par; delete c.nomeDele; salva(); },
     enviarFoto: (t, r) => { const f = globalThis.fotoPronta(); m.enviarFoto(f.bytes, f.w, f.h, f.mini, t, r); },
+    enviarAudio: (a, r) => m.enviarAudio(a.bytes, a.dur, a.onda, r),
     urlFoto: id => urls[id] ||= fotos.get(id).then(b => URL.createObjectURL(new Blob([b], {type:'image/jpeg'}))),
     enviar: (t, r) => m.enviar(t, r), reagir: (i, e) => m.reagir(i, e), apagar: i => m.apagar(i), limpar: () => m.limpar(), digitando: () => m.digitando(), tentar: () => m.tentar(),
     estado: () => m.faz(() => m.estado()), naConversa: v => { conversa = v; ve(); },

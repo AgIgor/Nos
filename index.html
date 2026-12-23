@@ -91,6 +91,18 @@ header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:h
 #ver .area{flex:1;overflow:auto;display:grid;place-items:center;min-height:0}#ver img{max-width:100%;max-height:100%;touch-action:pan-x pan-y}
 #ver.zoom .area{display:block}#ver.zoom img{max-width:none;max-height:none;width:250%}
 #ver .barra{display:flex;justify-content:space-between;align-items:center;color:#fff;padding:8px}#ver .barra button{padding:0 14px;font-weight:600}#ver .ico:active{background:#fff3}
+#form{position:relative}
+#mic{width:48px;height:48px;border-radius:50%;background:var(--soft);display:grid;place-items:center;flex:none;touch-action:none;user-select:none;-webkit-user-select:none;position:relative;z-index:1}
+#mic.on{background:var(--cor);color:var(--sobre);transform:scale(1.25)}
+#grav{position:absolute;inset:0 60px 0 0;background:var(--bg);display:flex;align-items:center;gap:10px;padding:0 16px 6px 24px;font-variant-numeric:tabular-nums}
+#grav i{width:10px;height:10px;border-radius:50%;background:var(--cor);transform:scale(var(--n,1));transition:transform .1s}
+#grav span{margin-left:auto;color:var(--dim);font-size:14px}
+.som{display:flex;align-items:center;gap:10px;width:min(250px,66vw);padding:2px 0;white-space:normal}
+.som button{width:44px;height:44px;border-radius:50%;background:color-mix(in srgb,currentColor 14%,transparent);display:grid;place-items:center;flex:none}
+.som button svg{fill:currentColor;stroke:none}
+.som .onda{flex:1;height:44px;display:flex;align-items:center;gap:2px;cursor:pointer;touch-action:manipulation}
+.som .onda i{flex:1;border-radius:2px;background:currentColor;opacity:.35;min-width:1px}.som .onda i.ja{opacity:1}
+.som small{font-size:13px;min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
 /* menu da mensagem e confirmação */
 .veu{position:absolute;inset:0;background:#0007;display:flex;align-items:flex-end;z-index:5}
 .folha{background:var(--bg);width:100%;max-height:100%;overflow-y:auto;border-radius:28px 28px 0 0;padding:20px 20px 24px}
@@ -157,6 +169,8 @@ header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:h
     <form id="form">
       <button type="button" class="ico" id="clipe" aria-label="Enviar foto"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3.5 2.5L16 12l4.5 4"/></svg></button>
       <textarea id="txt" rows="1" maxlength="4000" placeholder="Mensagem" aria-label="Mensagem"></textarea>
+      <div id="grav" role="status" hidden><i></i><b>0:00</b><span>← Arraste para cancelar</span></div>
+      <button type="button" id="mic" aria-label="Segure para gravar áudio"><svg viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
       <button id="enviar" aria-label="Enviar" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
     </form>
   </section>
@@ -217,7 +231,7 @@ const exemplo = () => [
 ];
 let S = {tela:'conversa', passo:1, eu:'Você', par:'Amor', cor:0, notif:true, previa:true, codigo:'', msgs:exemplo()};
 let resp = null, digitando = false, tPar = 0, fimHist = false;
-let E = {con:true, par:2, visto:0, pend:0, prox:0, fotos:true};      // conexão, minha e do par
+let E = {con:true, par:2, visto:0, pend:0, prox:0, fotos:true, audios:true};      // conexão, minha e do par
 let sis = {aviso:true, bateria:true};                    // permissões do Android
 
 
@@ -246,8 +260,9 @@ function lista() {
     d.dataset.id = m.id; d.tabIndex = 0;
     const b = el('div', 'balao');
     const r = m.rep && S.msgs.find(x => x.id === m.rep);
-    if (r) b.append(el('span', 'cita', r.txt || 'Foto'));
-    if (m.foto) { b.classList.add('com-foto'); b.append(quadro(m)); if (m.txt) b.append(el('div', 'leg', m.txt)); }
+    if (r) b.append(el('span', 'cita', r.txt || rotulo(r)));
+    if (som(m)) b.append(tocador(m));
+    else if (m.foto) { b.classList.add('com-foto'); b.append(quadro(m)); if (m.txt) b.append(el('div', 'leg', m.txt)); }
     else b.append(m.txt);
     d.append(b);
     if (fim) {
@@ -260,6 +275,94 @@ function lista() {
   });
   if (digitando) { const d = el('div', 'm fim'), b = el('div', 'balao pontos'); b.append(el('i'), el('i'), el('i')); d.append(b); L.append(d); }
 }
+// ---- áudio
+const som = m => m.foto?.tipo === 'audio', rotulo = m => som(m) ? 'Áudio' : 'Foto';
+const mmss = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const TOCA = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>', PAUSA = '<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
+const tocadores = new Map(), A = new Audio(); let tocando = null;
+function tocador(m) {
+  let d = tocadores.get(m.id);
+  if (!d) {
+    d = el('div', 'som'); const b = el('button'), o = el('div', 'onda');
+    for (const x of m.foto.onda || '0'.repeat(40)) { const i = el('i'); i.style.height = 4 + x * 3.4 + 'px'; o.append(i); }
+    d.append(b, o, el('small')); tocadores.set(m.id, d);
+  }
+  pintaSom(m); return d;
+}
+function pintaSom(m) {
+  const d = tocadores.get(m.id); if (!d) return;
+  const meu = tocando === m.id, anda = meu && !A.paused, b = d.firstChild, p = meu ? A.currentTime * 1000 / (m.foto.dur || 1) : 0, l = d.children[1].children;
+  if (b.dataset.a !== String(anda)) { b.dataset.a = anda; b.innerHTML = anda ? PAUSA : TOCA; b.setAttribute('aria-label', anda ? 'Pausar áudio' : 'Tocar áudio'); }
+  b.disabled = !m.fotoOk;
+  for (let i = 0; i < l.length; i++) l[i].className = i < p * l.length ? 'ja' : '';
+  d.lastChild.textContent = m.fotoOk ? mmss(meu && A.currentTime ? A.currentTime * 1000 : m.foto.dur) : m.foto.perdida ? 'indisponível' : '…';
+}
+const atual = () => S.msgs.find(m => m.id === tocando);
+['timeupdate', 'play', 'pause', 'ended'].forEach(n => A.addEventListener(n, () => { const m = atual(); if (n === 'ended') { tocando = null; } if (m) pintaSom(m); }));
+async function toca(m, onde) {
+  if (!m.fotoOk) return;
+  if (tocando !== m.id) {
+    const antes = atual(); A.pause(); tocando = m.id; if (antes) pintaSom(antes);
+    if (A.src.startsWith('blob:') && window.Android) URL.revokeObjectURL(A.src);
+    A.src = window.Android ? URL.createObjectURL(new Blob([Uint8Array.from(atob(N.audio(m.id)), c => c.charCodeAt(0))], {type:'audio/mp4'})) : await N.urlFoto(m.id);
+  } else if (onde == null && !A.paused) return A.pause();
+  if (onde != null) A.currentTime = onde * m.foto.dur / 1000;
+  try { await A.play(); } catch (e) { if (e.name !== 'AbortError') { console.warn(e.message); tocando = null; pintaSom(m); recado('Não deu certo', 'Não consegui tocar este áudio.'); } }
+}
+function paraSom(id) { if (tocando && (!id || id === tocando)) { A.pause(); const m = atual(); tocando = null; if (m) pintaSom(m); } }
+
+let grav = null; // {x, t0, relogio, comecou}
+function comecaGravar(x) {
+  if (!E.audios) return recado('Ainda não dá para enviar áudios', (S.par || 'Seu par') + ' precisa estar na versão 1.5 e ter aberto o app depois de atualizar.');
+  paraSom(); grav = {x, t0:0}; window.Android ? N.gravar() : gravaWeb.inicia();
+}
+function limpaGravar() { if (grav) clearInterval(grav.relogio); grav = null; $('mic').className = ''; $('grav').hidden = true; }
+function soltaGravar(envia) {
+  if (!grav) return;
+  const curto = !grav.t0 || Date.now() - grav.t0 < 700, r = resp ? String(resp.id) : '', manda = envia && !curto;
+  limpaGravar(); window.Android ? N.pararGravacao(manda, r) : gravaWeb.para(manda, r);
+  if (manda) responder(null);
+  if (envia && curto) dica('Segure o microfone para gravar');
+}
+let tDica; function dica(t) { const g = $('grav'); g.hidden = false; g.classList.add('so'); g.children[0].hidden = g.children[1].hidden = true; g.children[2].textContent = t; g.children[2].style.margin = '0 auto'; clearTimeout(tDica); tDica = setTimeout(() => { if (!grav) g.hidden = true; }, 1600); }
+function gravacao(e) {
+  if (e.fase === 'gravando') {
+    if (!grav) { window.Android ? N.pararGravacao(false, '') : gravaWeb.para(false, ''); return; } // já soltou
+    clearTimeout(tDica); grav.t0 = Date.now(); $('mic').className = 'on'; const g = $('grav'), h = g.children[1];
+    g.hidden = g.children[0].hidden = h.hidden = false; h.textContent = '0:00'; g.children[2].textContent = '← Arraste para cancelar'; g.children[2].style.margin = '';
+    navigator.vibrate?.(20);
+    grav.relogio = setInterval(() => { const t = Date.now() - grav.t0; h.textContent = mmss(Math.floor(t / 1000) * 1000); if (t >= 120000) soltaGravar(true); }, 200);
+  }
+  else if (e.fase === 'nivel') $('grav').style.setProperty('--n', 1 + e.nivel / 8);
+  else if (e.fase === 'cancelada') limpaGravar();
+  else if (e.fase === 'liberado') dica('Pronto. Segure o microfone para gravar');
+  else if (e.fase === 'bloqueado') { limpaGravar(); recado('Microfone bloqueado', 'Para gravar áudios, abra as permissões do Nós e libere o microfone.'); if (window.Android) { const b = el('button', 'cheio', 'Abrir permissões'); b.style.marginBottom = '10px'; b.onclick = () => { fecha(); N.liberar('microfone'); }; $('folha').lastChild.before(b); } }
+  else if (e.fase === 'erro') { limpaGravar(); recado('Não deu certo', 'Não consegui gravar. Veja se outro app está usando o microfone.'); }
+}
+// no navegador, grava pela própria página (no Android é Gravador.java)
+const gravaWeb = {
+  async inicia() {
+    try {
+      const f = await navigator.mediaDevices.getUserMedia({audio:true}), c = new AudioContext(), a = c.createAnalyser(), v = new Uint8Array(a.fftSize), n = [], p = [];
+      c.createMediaStreamSource(f).connect(a);
+      const tipo = ['audio/webm;codecs=opus', 'audio/mp4'].find(t => MediaRecorder.isTypeSupported(t)), r = new MediaRecorder(f, {mimeType:tipo, audioBitsPerSecond:32000}), t0 = Date.now();
+      r.ondataavailable = e => p.push(e.data); r.start();
+      const rel = setInterval(() => { a.getByteTimeDomainData(v); const x = Math.min(9, Math.round(Math.sqrt(Math.max(...v.map(y => Math.abs(y - 128))) / 128) * 11)); n.push(x); recebe({k:'grav', fase:'nivel', nivel:x}); }, 100);
+      this.g = {r, p, n, t0, fim() { clearInterval(rel); f.getTracks().forEach(t => t.stop()); c.close(); }};
+      recebe({k:'grav', fase:'gravando'});
+    } catch (e) { console.warn(e.name); recebe({k:'grav', fase:e.name === 'NotAllowedError' ? 'bloqueado' : 'erro'}); }
+  },
+  para(envia, rep) {
+    const g = this.g; if (!g) return; this.g = null; const dur = Date.now() - g.t0;
+    g.r.onstop = async () => {
+      g.fim(); if (!envia) return;
+      const onda = Array.from({length:40}, (_, i) => Math.max(0, ...g.n.slice(Math.floor(i * g.n.length / 40), Math.max(Math.floor(i * g.n.length / 40) + 1, Math.floor((i + 1) * g.n.length / 40))))).join('');
+      N.enviarAudio({bytes:new Uint8Array(await new Blob(g.p).arrayBuffer()), dur, onda}, rep);
+    };
+    g.r.stop();
+  },
+};
+
 // ---- fotos
 const imgs = new Map(), prog = {}; // a mesma <img> é reaproveitada a cada redesenho, para não piscar
 function poeFonte(i, id) { if (window.Android) i.src = 'https://nos.local/foto/' + id; else N.urlFoto(id).then(u => { i.src = u; }); }
@@ -384,7 +487,7 @@ function cor() {
 }
 
 function ir(t) {
-  S.tela = t; $('veu').hidden = true; N.naConversa(t === 'conversa');
+  S.tela = t; if (t !== 'conversa') { paraSom(); soltaGravar(false); } $('veu').hidden = true; N.naConversa(t === 'conversa');
   ['parear', 'conversa', 'ajustes'].forEach(n => $(n).hidden = n !== t);
   if (t === 'parear') parear();
   if (t === 'conversa') { $('par').textContent = S.par || 'Seu par'; estado(); libera(); lista(); desce(); N.estado(); }
@@ -393,11 +496,11 @@ function ir(t) {
 
 function responder(m) {
   resp = m; $('resp').hidden = !m;
-  if (m) { $('resp').firstChild.textContent = 'Respondendo: ' + (m.txt || 'foto'); $('txt').focus(); }
+  if (m) { $('resp').firstChild.textContent = 'Respondendo: ' + (m.txt || rotulo(m)); $('txt').focus(); }
 }
 function ajusta() {
   const t = $('txt'); t.style.height = '48px'; t.style.height = Math.min(t.scrollHeight, 140) + 'px';
-  $('enviar').disabled = !t.value.trim();
+  $('enviar').disabled = !t.value.trim(); $('enviar').hidden = !t.value.trim(); $('mic').hidden = !!t.value.trim();
 }
 function enviar() {
   const txt = $('txt').value.trim(); if (!txt) return;
@@ -412,6 +515,7 @@ window.recebe = e => {
   if (e.k === 'msg') { if (!S.msgs.some(x => x.id === e.m.id)) S.msgs.push(e.m); lista(); if (noFim || e.m.eu) desce(); }
   else if (e.k === 'ft') { if (e.ok) { delete prog[e.id]; if (m) m.fotoOk = 1; } else prog[e.id] = e.feito + ' de ' + e.tot; if (m) { lista(); if (noFim) desce(); } }
   else if (e.k === 'foto') mandaFoto(e);
+  else if (e.k === 'grav') gravacao(e);
   else if (e.k === 'salva') $('verSalva').textContent = e.ok ? 'Salva na galeria' : 'Não consegui salvar';
   else if (e.k === 'st') { if (m && m.st < e.st) { m.st = e.st; lista(); } }
   else if (e.k === 're') { if (m) { if (e.e) m.re = e.e; else delete m.re; lista(); if (noFim) desce(); } }
@@ -442,7 +546,7 @@ function menu(m) {
   folha(em,
     ac('Responder', '<path d="M9 7l-5 5 5 5M4 12h9a7 7 0 0 1 7 6"/>', () => responder(m)),
     ...m.txt ? [ac('Copiar', '<rect x="9" y="9" width="11" height="11" rx="3"/><path d="M5 15a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 1"/>', () => N.copiar(m.txt))] : [],
-    ac('Apagar neste celular', '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', () => { N.apagar(String(m.id)); S.msgs = S.msgs.filter(x => x !== m); imgs.delete(m.id); if (resp === m) responder(null); lista(); }));
+    ac('Apagar neste celular', '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', () => { N.apagar(String(m.id)); S.msgs = S.msgs.filter(x => x !== m); imgs.delete(m.id); paraSom(m.id); tocadores.delete(m.id); if (resp === m) responder(null); lista(); }));
 }
 // ---- backup
 function pedeSenha(nova, erro) {
@@ -483,8 +587,9 @@ const alvo = e => { const d = e.target.closest('.m[data-id]'); return d && S.msg
 L.addEventListener('pointerdown', e => { const m = alvo(e); clearTimeout(tLongo); longo = false; if (m && e.button === 0) tLongo = setTimeout(() => { longo = true; menu(m); }, 450); });
 ['pointerup', 'pointercancel', 'pointerleave', 'scroll'].forEach(n => L.addEventListener(n, () => clearTimeout(tLongo)));
 L.addEventListener('contextmenu', e => { const m = alvo(e); if (m) { e.preventDefault(); clearTimeout(tLongo); menu(m); } });
-L.addEventListener('click', e => { const m = alvo(e); if (!m || longo) return; if (e.target.closest('.foto')) { if (m.fotoOk) ver(m); return; } const n = Date.now(); if (ult.id === m.id && n - ult.t < 350) { reage(m, '❤️'); ult.t = 0; } else ult = {id:m.id, t:n}; });
-L.addEventListener('keydown', e => { const m = alvo(e); if (m && e.key === 'Enter' && !e.target.closest('.foto')) { e.preventDefault(); menu(m); } });
+L.addEventListener('click', e => { const m = alvo(e); if (!m || longo) return; const o = e.target.closest('.onda'); if (o || e.target.closest('.som')) { if (o) { const r = o.getBoundingClientRect(); toca(m, Math.min(.98, Math.max(0, (e.clientX - r.left) / r.width))); } else if (e.target.closest('button')) toca(m); return; }
+  if (e.target.closest('.foto')) { if (m.fotoOk) ver(m); return; } const n = Date.now(); if (ult.id === m.id && n - ult.t < 350) { reage(m, '❤️'); ult.t = 0; } else ult = {id:m.id, t:n}; });
+L.addEventListener('keydown', e => { const m = alvo(e); if (m && e.key === 'Enter' && !e.target.closest('.foto,.som')) { e.preventDefault(); menu(m); } });
 
 let ultDig = 0;
 $('txt').oninput = () => { ajusta(); if ($('txt').value && Date.now() - ultDig > 3000) { ultDig = Date.now(); N.digitando(); } };
@@ -510,6 +615,12 @@ $('clipe').onclick = () => {
   if (!E.fotos) return recado('Ainda não dá para enviar fotos', n + ' precisa estar na versão 1.4 e ter aberto o app depois de atualizar.');
   window.Android ? N.escolherFoto() : escolheWeb();
 };
+const mic = $('mic');
+mic.addEventListener('pointerdown', e => { if (e.button || grav) return; e.preventDefault(); try { mic.setPointerCapture(e.pointerId); } catch {} comecaGravar(e.clientX); });
+mic.addEventListener('pointermove', e => { if (grav && grav.x - e.clientX > 90) { soltaGravar(false); dica('Áudio cancelado'); } });
+mic.addEventListener('pointerup', () => soltaGravar(true));
+mic.addEventListener('pointercancel', () => soltaGravar(false));
+mic.addEventListener('contextmenu', e => e.preventDefault());
 $('verFecha').onclick = fechaFoto;
 $('verSalva').onclick = () => { if (vendo) { $('verSalva').textContent = 'Salvando…'; N.salvarFoto(vendo.id); } };
 $('ver').querySelector('.area').ondblclick = () => $('ver').classList.toggle('zoom');
@@ -536,6 +647,7 @@ function simulado() {
     copiar: t => navigator.clipboard?.writeText(t).catch(nada),
     reagir: (id, e) => recebe({k:'re', id, e}),
     urlFoto: async id => fotosSim[id],
+    enviarAudio: (a, rep) => { fotosSim[n] = URL.createObjectURL(new Blob([a.bytes])); ponte.enviar('', rep, {tipo:'audio', dur:a.dur, onda:a.onda}); },
     enviarFoto: (txt, rep) => { const f = fotoWeb; fotosSim[n] = f.url; ponte.enviar(txt, rep, {w:f.w, h:f.h, mini:f.mini}); },
     enviar: (txt, rep, foto) => {
       const id = String(n++), m = {id, eu:1, txt, t:Date.now(), st:0}; if (rep) m.rep = rep; if (foto) { m.foto = foto; m.fotoOk = 1; }
