@@ -102,7 +102,7 @@ class Motor {
     });
   }
   apagaChaves() {
-    for (const k of ['papel', 'secreta', 'publica', 'publicaDele', 'cliente', 'codigo', 'chaveCodigo', 'chaveOla', 'topicoOla', 'topico', 'chaveA', 'chaveB', 'visto', 'vDele']) delete this.c[k];
+    for (const k of ['papel', 'secreta', 'publica', 'publicaDele', 'cliente', 'codigo', 'chaveCodigo', 'chaveOla', 'topicoOla', 'topico', 'chaveA', 'chaveB', 'visto', 'vDele', 'fraseDele', 'modoDele']) delete this.c[k];
     this.ps = this.po = 0; this.par = -1;
   }
   desfazer() {
@@ -135,7 +135,7 @@ class Motor {
   }
   solta(edu) { clearTimeout(this.tRec); clearTimeout(this.tOla); const m = this.m; this.m = null; this.par = -1; if (m) edu ? m.encerra() : m.corta(); this.estado(); }
   async manda(t, o, qos = 1, ret = false) { if (!this.m?.pronto) return 0; const d = await cifra(this.minha, t, utf(JSON.stringify(o))); return this.m ? this.m.publica(t, d, qos, ret) : 0; }
-  status() { if (this.top) return this.manda(this.top + '/' + this.papel + '/s', {on:this.visivelV ? 2 : 1, s:this.ses, n:++this.ordem, v:3, nome:this.c.eu || ''}, 1, true); }
+  status() { if (this.top) return this.manda(this.top + '/' + this.papel + '/s', {on:this.visivelV ? 2 : 1, s:this.ses, n:++this.ordem, v:4, nome:this.c.eu || '', frase:frase(this.c.frase), modo:modo(this.c.modo)}, 1, true); }
   visivel(v) { this.faz(async () => { if (this.visivelV === v) return; this.visivelV = v; await this.status(); if (v) { await this.lidas(); this.estado(); } }); }
 
   async ola() { clearTimeout(this.tOla); if (!this.m || !this.topOla) return; await this.mandaOla(); if (!this.top) this.tOla = this.depois(3, () => this.ola()); }
@@ -176,10 +176,12 @@ class Motor {
     if (!D.ids[o.i]) {
       if (o.k === 'msg') {
         const m = {id:o.id, eu:0, txt:o.txt, t:o.t, st:2}; if (o.rep) m.rep = o.rep;
-        if (o.foto) { if (!(o.foto.n > 0 && o.foto.n <= MAX_PARTES)) return; const {tipo, dur, onda, w, h, tam, n, mini} = o.foto; m.foto = tipo === 'audio' ? {tipo, dur:+dur, onda:/^\d{0,60}$/.test(onda) ? onda : '', tam, n} : {w:+w, h:+h, tam, n, mini:/^[\w+/=]{0,6000}$/.test(mini) ? mini : ''}; m.fotoOk = 0; }
+        const extra = o.foto && semBytes(o.foto);
+        if (extra) { m.foto = o.foto.tipo === 'wink' ? {tipo:'wink', q:String(o.foto.q).replace(/[^a-z]/g, '')} : {tipo:'toque'}; m.fotoOk = 1; }
+        else if (o.foto) { if (!(o.foto.n > 0 && o.foto.n <= MAX_PARTES)) return; const {tipo, dur, onda, w, h, tam, n, mini} = o.foto; m.foto = tipo === 'audio' ? {tipo, dur:+dur, onda:/^\d{0,60}$/.test(onda) ? onda : '', tam, n} : {w:+w, h:+h, tam, n, mini:/^[\w+/=]{0,6000}$/.test(mini) ? mini : ''}; m.fotoOk = 0; }
         D.msgs.push(m);
         clearTimeout(this.tDig); this.evento({k:'dig', on:false}); this.evento({k:'msg', m:{...m}, visivel:this.visivelV});
-        if (m.foto) await this.confere(m.id); this.logo();
+        if (m.foto && !extra) await this.confere(m.id); this.logo();
       } else if (o.k === 'pt') {
         const b = de64(o.d);
         if (o.n >= 0 && o.n < MAX_PARTES && b.length <= PARTE && (this.msg(o.id) || !D.ids[o.id])) {
@@ -197,7 +199,7 @@ class Motor {
     const n = o.n ?? Infinity; if (o.s < this.ps || o.s === this.ps && n < this.po) return;
     this.ps = o.s; this.po = n; const antes = this.par; this.par = o.on;
     if (this.par > 0 || antes > 0) this.c.visto = Date.now();
-    if ('n' in o) this.c.vDele = o.v || 1;
+    if ('n' in o) Object.assign(this.c, {vDele:o.v || 1, fraseDele:frase(o.frase), modoDele:modo(o.modo)});
     if (o.nome && o.nome !== this.c.nomeDele) { this.c.nomeDele = o.nome; this.evento({k:'nome', nome:o.nome}); }
     this.salva(); if (this.par > 0 && antes <= 0) { this.envios.clear(); await this.varre(); } this.estado();
   }
@@ -221,6 +223,9 @@ class Motor {
       this.salva(); this.evento({k:'msg', m:{...m}}); return this.varre();
     });
   }
+  chamarAtencao() { this.faz(() => { const t = Date.now(); if (t - (this.ultToque || 0) < 15000) return; this.ultToque = t; return this.extra({tipo:'toque'}); }); }
+  enviarWink(q) { this.faz(() => this.extra({tipo:'wink', q})); }
+  extra(foto) { const m = {id:novoId(), eu:1, txt:'', t:Date.now(), st:0, foto, fotoOk:1}; this.d.ids[m.id] = 1; this.d.msgs.push(m); this.poe(m.id, {k:'msg', id:m.id, txt:'', t:m.t, foto}); this.evento({k:'msg', m:{...m}}); return this.varre(); }
   msg(id) { return this.d.msgs.find(m => m.id === id); }
   tira(i) { this.envios.delete(i); const h = i in this.d.fila; delete this.d.fila[i]; return h; }
   sobe(id, st) { const m = this.msg(id); if (!m || !m.eu || m.st >= st) return; m.st = st; this.evento({k:'st', id, st}); if (st === 3) this.tira(id); this.salva(); }
@@ -253,7 +258,7 @@ class Motor {
   }
   estado() {
     const p = Object.entries(this.d.fila).filter(([, o]) => o.k === 'msg' || o.k === 'pt'), x = p.map(([i]) => this.envios.get(i)?.prox).filter(Boolean);
-    this.evento({k:'estado', con:!!this.m?.pronto, par:this.par, visto:this.c.visto || 0, pend:new Set(p.map(([i]) => i.split('.')[0])).size, fotos:this.c.vDele > 1, audios:this.c.vDele > 2, prox:x.length ? Math.min(...x) : 0, erro:this.erro});
+    this.evento({k:'estado', con:!!this.m?.pronto, par:this.par, visto:this.c.visto || 0, pend:new Set(p.map(([i]) => i.split('.')[0])).size, fotos:this.c.vDele > 1, audios:this.c.vDele > 2, extras:this.c.vDele > 3, frase:this.c.fraseDele || '', modo:this.c.modoDele || 0, prox:x.length ? Math.min(...x) : 0, erro:this.erro});
   }
   enviar(t, rep) {
     this.faz(() => {
@@ -268,6 +273,7 @@ class Motor {
   digitando() { this.faz(() => { if (this.top && this.par > 0) return this.manda(this.top + '/' + this.outro, {k:'dig'}, 0); }); }
   tentar() { this.faz(() => { this.envios.clear(); if (!this.m) { this.falhas = 0; return this.conecta(); } return this.varre(); }); }
 }
+const semBytes = f => f.tipo === 'toque' || f.tipo === 'wink', frase = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 80), modo = x => /^[0-3]$/.test(x) ? +x : 0;
 const vazio = () => ({cfg:{}, msgs:[], fila:{}, ids:{}, partes:{}});
 const memoria = () => { const m = new Map(); return {get:async k => m.get(k), put:async (k, v) => void m.set(k, v), del:async k => void m.delete(k)}; };
 function indexado(nome) {
@@ -286,15 +292,16 @@ function criaPonte() {
   document.addEventListener('visibilitychange', ve); addEventListener('online', () => m.tentar());
   return {
     inicio: () => { m.liga(); return JSON.stringify({pareado:!!c.topico, papel:c.papel || '', codigo:c.codigo || '', eu:c.eu || '', par:c.par || c.nomeDele || 'Seu par', apelido:!!c.par, cor:+(c.cor || 0),
-      notif:c.notif !== '0', previa:c.previa !== '0', msgs:d.msgs.slice(-100), sis:{aviso:true, bateria:true}, versao:'web'}); },
+      notif:c.notif !== '0', previa:c.previa !== '0', treme:c.treme !== '0', frase:c.frase || '', modo:+(c.modo || 0), msgs:d.msgs.slice(-100), sis:{aviso:true, bateria:true}, versao:'web'}); },
     antes: id => { const i = d.msgs.findIndex(x => x.id === id); return JSON.stringify(i < 1 ? [] : d.msgs.slice(Math.max(0, i - 100), i)); },
     criar: x => { m.parear(x, 'a'); }, entrar: x => { m.parear(x, 'b'); }, desfazer: () => { m.desfazer(); delete c.par; delete c.nomeDele; salva(); },
     enviarFoto: (t, r) => { const f = globalThis.fotoPronta(); m.enviarFoto(f.bytes, f.w, f.h, f.mini, t, r); },
     enviarAudio: (a, r) => m.enviarAudio(a.bytes, a.dur, a.onda, r),
+    chamarAtencao: () => m.chamarAtencao(), enviarWink: q => m.enviarWink(q),
     urlFoto: id => urls[id] ||= fotos.get(id).then(b => URL.createObjectURL(new Blob([b], {type:'image/jpeg'}))),
     enviar: (t, r) => m.enviar(t, r), reagir: (i, e) => m.reagir(i, e), apagar: i => m.apagar(i), limpar: () => m.limpar(), digitando: () => m.digitando(), tentar: () => m.tentar(),
     estado: () => m.faz(() => m.estado()), naConversa: v => { conversa = v; ve(); },
-    ajuste: (k, v) => { if (v) c[k] = v; else delete c[k]; salva(); if (k === 'eu') m.faz(() => m.status()); },
+    ajuste: (k, v) => { if (v) c[k] = v; else delete c[k]; salva(); if (['eu', 'frase', 'modo'].includes(k)) m.faz(() => m.status()); },
     copiar: t => { navigator.clipboard?.writeText(t).catch(() => {}); }, liberar: () => {}, atualizar: () => {}, procurar: () => {},
   };
 }

@@ -47,9 +47,19 @@ h1{font-size:34px;line-height:1.05;font-weight:600;letter-spacing:-.02em;margin:
 
 /* conversa */
 header{display:flex;align-items:center;gap:12px;padding:10px 8px 10px 20px;flex:none}
-header .quem{flex:1}
+header .quem{flex:1;text-align:left;min-height:48px;cursor:pointer}header .quem span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #estado{font-size:14px;color:var(--dim)}
+#frase{font-size:14px}
+#estado[data-modo]::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#3fa45b}
+#estado[data-modo="1"]::before{background:#d64545}#estado[data-modo="2"]::before,#estado[data-modo="3"]::before{background:#d99a26}
+.extra{display:flex;align-items:center;gap:10px;white-space:normal;text-align:left;min-height:44px}.extra i{font-style:normal;font-size:34px;line-height:1.15}.extra small{display:block;font-size:13px}
+.winks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 10px}
+.winks button{background:var(--soft);border-radius:20px;padding:12px 4px 10px;font-size:14px}.winks i{display:block;font-style:normal;font-size:34px;line-height:1.2}
+.modos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.modos button{background:var(--soft);border-radius:22px}.modos button[aria-pressed=true]{background:var(--cor);color:var(--sobre);font-weight:600}
+#palco{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:9}
+#palco i{position:absolute;font-style:normal;line-height:1;left:50%;top:50%}
 #lista{flex:1;overflow-y:auto;padding:8px 14px 12px;display:flex;flex-direction:column;overscroll-behavior:contain}
 #lista>:first-child{margin-top:auto}
 .dia{align-self:center;font-size:13px;color:var(--dim);padding:20px 0 12px}
@@ -158,7 +168,8 @@ header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:h
 
   <section class="tela" id="conversa" hidden>
     <header>
-      <div class="quem"><b id="par"></b><span id="estado" aria-live="polite"></span></div>
+      <button class="quem" id="perfil"><b id="par"></b><span id="estado" aria-live="polite"></span><span id="frase" hidden></span></button>
+      <button class="ico" id="abreEx" aria-label="Chamar a atenção e animações"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14c1 1.5 2.2 2.2 3.5 2.2s2.5-.7 3.5-2.2M9 9.5v.5M15 9.5v.5"/></svg></button>
       <button class="ico" id="abreAj" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg></button>
     </header>
     <div class="faixa" id="nova" role="status" hidden><span></span><button>Atualizar</button></div>
@@ -179,11 +190,13 @@ header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:h
     <header><button class="ico" id="volta" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>Ajustes</b></header>
     <div class="corpo">
       <label class="campo"><span>Seu nome</span><input id="ajEu" maxlength="24" autocomplete="off"></label>
+      <button class="lin" id="ajFrase"><span>Sua frase e disponibilidade<small></small></span></button>
       <label class="campo"><span>Como você chama seu par</span><input id="ajPar" maxlength="24" autocomplete="off"></label>
       <h2>Cor da conversa</h2><div class="cores" id="cores"></div>
       <h2>Notificações</h2>
       <label class="lin"><span>Avisar novas mensagens</span><input type="checkbox" id="notif"></label>
       <label class="lin"><span>Mostrar o texto no aviso<small>Desligado, aparece só “Nova mensagem”</small></span><input type="checkbox" id="previa"></label>
+      <label class="lin"><span>Deixar chamar a atenção<small>Desligado, chega como mensagem comum, sem tremer</small></span><input type="checkbox" id="treme"></label>
       <button class="lin" id="bat"><span>Receber com a tela apagada<small></small></span></button>
       <h2>Aplicativo</h2>
       <button class="lin" id="versao"><span>Procurar atualização<small></small></span></button>
@@ -231,7 +244,7 @@ const exemplo = () => [
 ];
 let S = {tela:'conversa', passo:1, eu:'Você', par:'Amor', cor:0, notif:true, previa:true, codigo:'', msgs:exemplo()};
 let resp = null, digitando = false, tPar = 0, fimHist = false;
-let E = {con:true, par:2, visto:0, pend:0, prox:0, fotos:true, audios:true};      // conexão, minha e do par
+let E = {con:true, par:2, visto:0, pend:0, prox:0, fotos:true, audios:true, extras:true, frase:'pensando em você', modo:0};      // conexão, minha e do par
 let sis = {aviso:true, bateria:true};                    // permissões do Android
 
 
@@ -262,6 +275,7 @@ function lista() {
     const r = m.rep && S.msgs.find(x => x.id === m.rep);
     if (r) b.append(el('span', 'cita', r.txt || rotulo(r)));
     if (som(m)) b.append(tocador(m));
+    else if (extra(m)) b.append(cartao(m));
     else if (m.foto) { b.classList.add('com-foto'); b.append(quadro(m)); if (m.txt) b.append(el('div', 'leg', m.txt)); }
     else b.append(m.txt);
     d.append(b);
@@ -275,8 +289,66 @@ function lista() {
   });
   if (digitando) { const d = el('div', 'm fim'), b = el('div', 'balao pontos'); b.append(el('i'), el('i'), el('i')); d.append(b); L.append(d); }
 }
+// ---- chamar a atenção, animações e frase
+const WINKS = {beijo:['💋','Beijo','sobe','💋💕'], coracoes:['❤️','Corações','sobe','❤️💖💗💘'], abraco:['🤗','Abraço','gira','💞💛'], fogos:['🎆','Fogos','explode','✨💥⭐🎇'], risada:['😂','Risada','cai','😂🤣'], noite:['🌙','Boa noite','cai','⭐✨💤']};
+const MODOS = ['Disponível', 'Ocupado', 'Ausente', 'Volto logo'];
+const winkDe = m => WINKS[m.foto.q] || ['✨','Animação','explode','✨'], calmo = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+function cartao(m) {
+  const wk = m.foto.tipo === 'wink', d = el(wk ? 'button' : 'div', 'extra'), t = el('span', '', wk ? winkDe(m)[1] : m.eu ? 'Você chamou a atenção' : (S.par || 'Seu par') + ' chamou a sua atenção');
+  if (wk) t.append(el('small', '', 'Toque para ver de novo'));
+  d.append(el('i', '', wk ? winkDe(m)[0] : '👋'), t); return d;
+}
+function anima([grande, , jeito, chuva]) {
+  $('palco')?.remove(); const p = el('div'), W = $('app').clientWidth, H = $('app').clientHeight, a = Math.random, c = [...new Intl.Segmenter().segment(chuva)].map(x => x.segment);
+  p.id = 'palco'; p.setAttribute('aria-hidden', 'true'); $('app').append(p);
+  const poe = (txt, tam, quadros, dur, espera = 0) => { const i = el('i', '', txt); i.style.fontSize = tam + 'px'; p.append(i); i.animate(quadros, {duration:dur, delay:espera, easing:'ease-out', fill:'both'}); };
+  const em = (x, y, s, r = 0) => `translate(-50%,-50%) translate(${x}px,${y}px) scale(${s}) rotate(${r}deg)`;
+  if (!calmo()) for (let k = 0; k < 28; k++) {
+    const x = (a() - .5) * W, g = a() * 6.28, r = W * (.35 + a() * .5), v = (a() - .5) * 120, meio = {opacity:1, offset:.2};
+    const [i, f] = jeito === 'sobe' ? [em(x, H * .6, .6), em(x + v, -H * .6, 1.2, v / 3)] : jeito === 'cai' ? [em(x, -H * .6, 1), em(x + v / 2, H * .6, 1, v * 2)]
+      : jeito === 'gira' ? [em(Math.cos(g) * 60, Math.sin(g) * 60, .4), em(Math.cos(g + 2) * r, Math.sin(g + 2) * r, 1.3, 180)] : [em(0, 0, .2), em(Math.cos(g) * r, Math.sin(g) * r + 60, 1.2, v)];
+    poe(c[k % c.length], 22 + a() * 26, [{transform:i, opacity:0}, meio, {opacity:1, offset:.75}, {transform:f, opacity:0}], 1700 + a() * 900, a() * 800);
+  }
+  poe(grande, 130, calmo() ? [{transform:em(0, 0, 1), opacity:0}, {opacity:1, offset:.2}, {opacity:1, offset:.8}, {transform:em(0, 0, 1), opacity:0}]
+    : [{transform:em(0, 0, .2), opacity:0}, {transform:em(0, 0, 1.25, -8), opacity:1, offset:.2}, {transform:em(0, 0, 1, 6), offset:.4}, {transform:em(0, 0, 1.1, -4), opacity:1, offset:.75}, {transform:em(0, 0, 1.6), opacity:0}], 2800);
+  setTimeout(() => p.remove(), 3600);
+}
+let tremidas = 0;
+function treme() {
+  tremidas++; const q = calmo() ? [{opacity:1}, {opacity:.4}, {opacity:1}] : Array.from({length:17}, (_, i) => ({transform:i === 16 ? 'none' : `translate(${[9, -9, 6, -7][i % 4]}px,${[-5, 6, 7, -6][i % 4]}px)`}));
+  $('app').animate(q, {duration:calmo() ? 500 : 800});
+}
+// o que chegou com a conversa fechada aparece ao abrir; chamado velho não treme
+let guardada = null, ultTreme = 0;
+function mostraExtra(m) {
+  if (m.foto.tipo === 'wink') return anima(winkDe(m));
+  if (S.treme !== false && Math.abs(Date.now() - m.t) < 12e4 && Date.now() - ultTreme > 1e4) { ultTreme = Date.now(); treme(); }
+}
+const naTela = () => S.tela === 'conversa' && document.visibilityState === 'visible';
+function abreGuardada() { if (guardada && naTela()) { const m = guardada; guardada = null; setTimeout(() => mostraExtra(m), 350); } }
+document.addEventListener('visibilitychange', abreGuardada);
+let ultToque = 0;
+function menuExtra() {
+  if (!E.extras) return recado('Ainda não dá para usar', (S.par || 'Seu par') + ' precisa estar na versão 1.7 e ter aberto o app depois de atualizar.');
+  const a = el('button', 'cheio', '👋 Chamar a atenção'), g = el('div', 'winks'), c = el('button', 'leve', 'Fechar'), falta = Math.ceil((15000 - Date.now() + ultToque) / 1000);
+  if (falta > 0) { a.disabled = true; a.textContent = 'Espere ' + falta + ' s para chamar de novo'; }
+  a.onclick = () => { fecha(); ultToque = Date.now(); N.chamarAtencao(); };
+  for (const [q, w] of Object.entries(WINKS)) { const b = el('button'); b.append(el('i', '', w[0]), w[1]); b.onclick = () => { fecha(); N.enviarWink(q); anima(w); }; g.append(b); }
+  c.onclick = fecha; folha(a, g, c);
+}
+function perfil() {
+  const f = el('form'), l = el('label', 'campo'), i = el('input'), g = el('div', 'modos'), ok = el('button', 'cheio', 'Salvar'), c = el('button', 'leve', 'Cancelar'); let modo = S.modo || 0;
+  i.id = 'minhaFrase'; i.maxLength = 80; i.autocomplete = 'off'; i.placeholder = 'Ex.: saindo do trabalho'; i.value = S.frase || ''; l.append(el('span', '', 'Sua frase'), i);
+  const bs = MODOS.map((t, n) => { const b = el('button', '', t); b.type = 'button'; b.onclick = () => { modo = n; bs.forEach((x, k) => x.setAttribute('aria-pressed', k === n)); }; b.setAttribute('aria-pressed', n === modo); return b; });
+  g.append(...bs); c.type = 'button'; c.onclick = fecha;
+  f.onsubmit = v => { v.preventDefault(); S.frase = i.value.trim(); S.modo = modo; N.ajuste('frase', S.frase); N.ajuste('modo', String(modo)); minhaFrase(); fecha(); };
+  f.append(l, g, ok, c); const n = [];
+  if (E.frase && S.tela === 'conversa') n.push(el('h2', '', S.par || 'Seu par'), el('p', 'dim', E.frase));
+  folha(...n, f); document.activeElement.blur();
+}
+const minhaFrase = () => { $('ajFrase').querySelector('small').textContent = MODOS[S.modo || 0] + (S.frase ? '. ' + S.frase : ''); };
 // ---- áudio
-const som = m => m.foto?.tipo === 'audio', rotulo = m => som(m) ? 'Áudio' : 'Foto';
+const som = m => m.foto?.tipo === 'audio', extra = m => ['toque', 'wink'].includes(m.foto?.tipo), rotulo = m => som(m) ? 'Áudio' : m.foto?.tipo === 'toque' ? 'Chamada de atenção' : extra(m) ? winkDe(m)[1] : 'Foto';
 const mmss = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const TOCA = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>', PAUSA = '<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
 const tocadores = new Map(), A = new Audio(); let tocando = null;
@@ -418,6 +490,9 @@ function estado() {
   const nome = S.par || 'Seu par';
   $('estado').textContent = !E.con ? 'sem conexão, reconectando…' : digitando ? 'digitando…' : E.par === 2 ? 'online'
     : E.par === 1 ? 'conectado' : E.par < 0 ? 'verificando…' : E.visto ? 'desconectado, visto ' + quando(E.visto) : 'desconectado';
+  const on = E.con && E.par > 0, e = $('estado');
+  if (on && E.extras) { e.dataset.modo = E.modo || 0; if (E.modo && !digitando) e.textContent = MODOS[E.modo].toLowerCase(); } else delete e.dataset.modo;
+  $('frase').hidden = !E.frase; $('frase').textContent = E.frase || '';
   const n = E.pend, mostra = n > 0 && (!E.con || E.par === 0);
   if (mostra) $('pend').firstChild.textContent = (E.con ? nome + ' está sem conexão. ' : 'Você está sem conexão. ')
     + (n > 1 ? n + ' mensagens aguardando' : '1 mensagem aguardando')
@@ -490,8 +565,8 @@ function ir(t) {
   S.tela = t; if (t !== 'conversa') { paraSom(); soltaGravar(false); } $('veu').hidden = true; N.naConversa(t === 'conversa');
   ['parear', 'conversa', 'ajustes'].forEach(n => $(n).hidden = n !== t);
   if (t === 'parear') parear();
-  if (t === 'conversa') { $('par').textContent = S.par || 'Seu par'; estado(); libera(); lista(); desce(); N.estado(); }
-  if (t === 'ajustes') { $('ajEu').value = S.eu; $('ajPar').value = S.par; $('notif').checked = S.notif; $('previa').checked = S.previa; $('previa').disabled = !S.notif; libera(); ultimoBk(); }
+  if (t === 'conversa') { $('par').textContent = S.par || 'Seu par'; estado(); libera(); lista(); desce(); N.estado(); abreGuardada(); }
+  if (t === 'ajustes') { $('ajEu').value = S.eu; $('ajPar').value = S.par; $('notif').checked = S.notif; $('previa').checked = S.previa; $('previa').disabled = !S.notif; $('treme').checked = S.treme !== false; minhaFrase(); libera(); ultimoBk(); }
 }
 
 function responder(m) {
@@ -512,7 +587,7 @@ function enviar() {
 window.recebe = e => {
   const noFim = $('lista').scrollHeight - $('lista').scrollTop - $('lista').clientHeight < 120;
   const m = e.id && S.msgs.find(x => x.id === e.id);
-  if (e.k === 'msg') { if (!S.msgs.some(x => x.id === e.m.id)) S.msgs.push(e.m); lista(); if (noFim || e.m.eu) desce(); }
+  if (e.k === 'msg') { if (!S.msgs.some(x => x.id === e.m.id)) S.msgs.push(e.m); lista(); if (noFim || e.m.eu) desce(); if (!e.m.eu && extra(e.m)) { if (e.visivel !== false && naTela()) mostraExtra(e.m); else guardada = e.m; } }
   else if (e.k === 'ft') { if (e.ok) { delete prog[e.id]; if (m) m.fotoOk = 1; } else prog[e.id] = e.feito + ' de ' + e.tot; if (m) { lista(); if (noFim) desce(); } }
   else if (e.k === 'foto') mandaFoto(e);
   else if (e.k === 'grav') gravacao(e);
@@ -587,9 +662,9 @@ const alvo = e => { const d = e.target.closest('.m[data-id]'); return d && S.msg
 L.addEventListener('pointerdown', e => { const m = alvo(e); clearTimeout(tLongo); longo = false; if (m && e.button === 0) tLongo = setTimeout(() => { longo = true; menu(m); }, 450); });
 ['pointerup', 'pointercancel', 'pointerleave', 'scroll'].forEach(n => L.addEventListener(n, () => clearTimeout(tLongo)));
 L.addEventListener('contextmenu', e => { const m = alvo(e); if (m) { e.preventDefault(); clearTimeout(tLongo); menu(m); } });
-L.addEventListener('click', e => { const m = alvo(e); if (!m || longo) return; const o = e.target.closest('.onda'); if (o || e.target.closest('.som')) { if (o) { const r = o.getBoundingClientRect(); toca(m, Math.min(.98, Math.max(0, (e.clientX - r.left) / r.width))); } else if (e.target.closest('button')) toca(m); return; }
+L.addEventListener('click', e => { const m = alvo(e); if (!m || longo) return; if (e.target.closest('button.extra')) return anima(winkDe(m)); const o = e.target.closest('.onda'); if (o || e.target.closest('.som')) { if (o) { const r = o.getBoundingClientRect(); toca(m, Math.min(.98, Math.max(0, (e.clientX - r.left) / r.width))); } else if (e.target.closest('button')) toca(m); return; }
   if (e.target.closest('.foto')) { if (m.fotoOk) ver(m); return; } const n = Date.now(); if (ult.id === m.id && n - ult.t < 350) { reage(m, '❤️'); ult.t = 0; } else ult = {id:m.id, t:n}; });
-L.addEventListener('keydown', e => { const m = alvo(e); if (m && e.key === 'Enter' && !e.target.closest('.foto,.som')) { e.preventDefault(); menu(m); } });
+L.addEventListener('keydown', e => { const m = alvo(e); if (m && e.key === 'Enter' && !e.target.closest('.foto,.som,button.extra')) { e.preventDefault(); menu(m); } });
 
 let ultDig = 0;
 $('txt').oninput = () => { ajusta(); if ($('txt').value && Date.now() - ultDig > 3000) { ultDig = Date.now(); N.digitando(); } };
@@ -624,6 +699,9 @@ mic.addEventListener('contextmenu', e => e.preventDefault());
 $('verFecha').onclick = fechaFoto;
 $('verSalva').onclick = () => { if (vendo) { $('verSalva').textContent = 'Salvando…'; N.salvarFoto(vendo.id); } };
 $('ver').querySelector('.area').ondblclick = () => $('ver').classList.toggle('zoom');
+$('abreEx').onclick = menuExtra;
+$('perfil').onclick = $('ajFrase').onclick = perfil;
+$('treme').onchange = e => { S.treme = e.target.checked; N.ajuste('treme', S.treme ? '1' : '0'); };
 $('semResp').onclick = () => responder(null);
 $('abreAj').onclick = () => ir('ajustes');
 $('volta').onclick = () => ir('conversa');
@@ -648,6 +726,7 @@ function simulado() {
     reagir: (id, e) => recebe({k:'re', id, e}),
     urlFoto: async id => fotosSim[id],
     enviarAudio: (a, rep) => { fotosSim[n] = URL.createObjectURL(new Blob([a.bytes])); ponte.enviar('', rep, {tipo:'audio', dur:a.dur, onda:a.onda}); },
+    chamarAtencao: () => ponte.enviar('', '', {tipo:'toque'}), enviarWink: q => ponte.enviar('', '', {tipo:'wink', q}),
     enviarFoto: (txt, rep) => { const f = fotoWeb; fotosSim[n] = f.url; ponte.enviar(txt, rep, {w:f.w, h:f.h, mini:f.mini}); },
     enviar: (txt, rep, foto) => {
       const id = String(n++), m = {id, eu:1, txt, t:Date.now(), st:0}; if (rep) m.rep = rep; if (foto) { m.foto = foto; m.fotoOk = 1; }
@@ -675,6 +754,7 @@ function inicia(d) {
     S = {...S, ...i, tela:i.pareado ? 'conversa' : 'parear', passo:i.pareado || !i.codigo ? 1 : i.papel === 'a' ? 2 : 4};
   }
   S.msgs.forEach(m => { m.id = String(m.id); if (m.rep) m.rep = String(m.rep); });
+  const u = S.msgs.at(-1); if (u && !u.eu && u.st < 3 && extra(u) && Date.now() - u.t < 864e5) guardada = u;
   cor(); ajusta(); atualizacao();
   const h = location.hash.slice(1);
   ir(PREVIA && ['parear', 'conversa', 'ajustes'].includes(h) ? h : S.tela);
