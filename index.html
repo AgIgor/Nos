@@ -49,6 +49,12 @@ h1{font-size:34px;line-height:1.05;font-weight:600;letter-spacing:-.02em;margin:
 header{display:flex;align-items:center;gap:12px;padding:10px 8px 10px 20px;flex:none}
 header .quem{flex:1;text-align:left;min-height:48px;cursor:pointer}header .quem span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av{width:44px;height:44px;border-radius:50%;background:var(--soft);display:grid;place-items:center;flex:none;font-weight:600;font-size:18px;overflow:hidden}.av svg{width:100%;height:100%;display:block}
+.av .olhos{animation:pisca 5s infinite;transform-box:fill-box;transform-origin:center}@keyframes pisca{0%,95%,100%{transform:none}97.5%{transform:scaleY(.1)}}
+.av.digita{animation:balanca .7s infinite alternate ease-in-out}@keyframes balanca{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+header .quem{display:flex;align-items:center;gap:12px;min-width:0}header .quem .nomes{flex:1;min-width:0}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:10px;margin-bottom:16px}.grade button{padding:3px;border-radius:50%;aspect-ratio:1;border:3px solid transparent}.grade button[aria-pressed=true]{border-color:var(--cor)}.grade svg{width:100%;height:100%;display:block}
+#escolheAv p{margin:8px 0;font-size:14px}
 #estado{font-size:14px;color:var(--dim)}
 #frase{font-size:14px}
 #estado[data-modo]::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#3fa45b}
@@ -169,6 +175,25 @@ header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:h
 #peDin{padding:8px 14px 12px;flex:none}
 .modos.dois{grid-template-columns:repeat(2,1fr);margin:0 0 14px}.modos.dois button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 8px}
 .folha .nota{font-size:14px;margin:-6px 0 14px}
+/* bichinho */
+#abreBicho{padding:4px;position:relative}#abreBicho svg{width:36px;height:36px;display:block;stroke:none}#abreBicho.quer::after{content:'';position:absolute;top:3px;right:3px;width:10px;height:10px;border-radius:50%;background:var(--cor);border:2px solid var(--bg)}
+#bicho header{padding-left:8px}#bicho header div{flex:1;min-width:0}#bicho header span{font-size:14px;color:var(--dim)}
+#biCena{position:relative;overflow:hidden;flex:1;min-height:150px;margin:4px 20px 0;border-radius:28px;background:light-dark(#dff1e4,#23352b);display:flex;align-items:flex-end;justify-content:center;padding:14px}#biCena.noite{background:light-dark(#cfd3ee,#1d2038)}
+#biCena svg{position:absolute;left:5%;bottom:12px;width:90%;height:66%;stroke:none}#biCena[data-fase="1"] svg{height:78%}#biCena[data-fase="2"] svg{height:calc(100% - 24px)}
+#biCena .corpo{animation:respira 3s infinite alternate ease-in-out;transform-box:fill-box;transform-origin:50% 100%}#biCena .corpo.pula{animation:pula .5s 3 ease-out}
+#biCena .olhos{animation:pisca 5s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes respira{to{transform:scale(1.02,.97)}}@keyframes pula{50%{transform:translateY(-7px) scale(.98,1.03)}}
+#biCena .cai{position:absolute;top:-36px;font-size:28px;animation:cai 1.3s ease-in both;pointer-events:none}@keyframes cai{to{transform:translateY(330px) rotate(50deg);opacity:0}}
+#passeio{position:relative;height:54px;flex:none;margin:0 14px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.teclado #passeio{display:none}
+#andador{position:absolute;left:0;bottom:0;width:44px;height:52px;transition:transform 1.2s ease-in-out}#andador svg{width:100%;height:100%;stroke:none;overflow:visible}
+#andador .corpo{transform-box:fill-box;transform-origin:50% 100%;animation:respira 3s infinite alternate ease-in-out}#andador.anda .corpo{animation:passo .3s infinite alternate ease-in-out}#andador .corpo.pula{animation:pula .4s 3 ease-out}@keyframes passo{from{transform:rotate(-6deg)}to{transform:rotate(6deg) translateY(-3px)}}
+#andador .olhos{animation:pisca 5s infinite;transform-box:fill-box;transform-origin:center}
+#passeio .sobe{position:absolute;bottom:40px;font-size:18px;pointer-events:none;animation:sobe 1.1s ease-out both}@keyframes sobe{to{transform:translateY(-44px);opacity:0}}
+#passeio .bola{position:absolute;bottom:2px;width:22px;margin-left:-11px;font-size:18px;line-height:22px;text-align:center;pointer-events:none;animation:quica .5s ease-out}@keyframes quica{0%{transform:translateY(-34px)}50%{transform:none}75%{transform:translateY(-10px)}}
+#biHumor{text-align:center;font-weight:600;font-size:18px;margin:12px 20px 4px}
+#biMed{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 20px 20px;flex:none}
+.cuida{display:flex;gap:10px;align-items:center;text-align:left;background:var(--soft);border-radius:20px;padding:12px;min-width:0}.cuida>b{font-size:24px;font-weight:400}.cuida>span{flex:1;min-width:0;font-size:15px}.cuida:active{opacity:.7}
+.cuida small{display:block;font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cuida span>i{display:block;height:6px;border-radius:3px;background:var(--line);margin:6px 0 4px;overflow:hidden}.cuida i i{display:block;height:100%;border-radius:3px;background:#3fa45b}.cuida.baixo i i{background:#d64545}
 /* ajustes */
 #ajustes header{padding-left:8px}
 .corpo{flex:1;overflow-y:auto;padding:12px 24px 32px}
@@ -213,13 +238,15 @@ header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:h
 
   <section class="tela" id="conversa" hidden>
     <header>
-      <button class="quem" id="perfil"><b id="par"></b><span id="estado" aria-live="polite"></span><span id="frase" hidden></span></button>
+      <button class="quem" id="perfil"><i class="av" id="avPar" aria-hidden="true" style="font-style:normal"></i><div class="nomes"><b id="par"></b><span id="estado" aria-live="polite"></span><span id="frase" hidden></span></div></button>
+      <button class="ico" id="abreBicho" hidden></button>
       <button class="ico" id="abreEx" aria-label="Chamar a atenção e animações"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14c1 1.5 2.2 2.2 3.5 2.2s2.5-.7 3.5-2.2M9 9.5v.5M15 9.5v.5"/></svg></button>
       <button class="ico" id="abreAj" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg></button>
     </header>
     <div class="faixa" id="nova" role="status" hidden><span></span><button>Atualizar</button></div>
     <div class="faixa" id="libera" hidden><span></span><button>Liberar</button></div>
     <div id="lista" role="log" aria-label="Mensagens"></div>
+    <div id="passeio" hidden><button id="andador"></button></div>
     <div class="faixa" id="pend" role="status" hidden><span></span><button>Tentar agora</button></div>
     <div id="resp" hidden><div></div><button class="ico" id="semResp" aria-label="Cancelar resposta"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
     <form id="form">
@@ -245,6 +272,13 @@ header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:h
     <div id="din"></div>
     <div id="peDin"><button class="cheio" id="novoGasto">Adicionar gasto</button></div>
   </section>
+  <section class="tela" id="bicho" hidden>
+    <header><button class="ico" id="biVolta" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><b id="biNome"></b><span id="biIdade"></span></div>
+      <button class="ico" id="biEdita" aria-label="Editar bichinho"><svg viewBox="0 0 24 24"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/></svg></button></header>
+    <button id="biCena"></button>
+    <p id="biHumor" role="status"></p>
+    <div id="biMed"></div>
+  </section>
   <nav id="barra" hidden>
     <button data-t="conversa"><svg viewBox="0 0 24 24"><path d="M12 4.5c-4.7 0-8.5 3-8.5 6.9 0 2.3 1.3 4.3 3.3 5.5L6 20.5l4-2.4c.6.1 1.3.2 2 .2 4.7 0 8.5-3.1 8.5-6.9S16.7 4.5 12 4.5z"/></svg><span>Conversa</span></button>
     <button data-t="tarefas"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M8.5 12.3l2.5 2.5 4.7-5.2"/></svg><span>Tarefas</span></button>
@@ -256,6 +290,7 @@ header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:h
     <header><button class="ico" id="volta" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>Ajustes</b></header>
     <div class="corpo">
       <label class="campo"><span>Seu nome</span><input id="ajEu" maxlength="24" autocomplete="off"></label>
+      <button class="lin" id="ajAv"><i class="av" id="avEu" aria-hidden="true" style="font-style:normal"></i><span>Seu avatar<small></small></span></button>
       <button class="lin" id="ajFrase"><span>Sua frase e disponibilidade<small></small></span></button>
       <label class="campo"><span>Como você chama seu par</span><input id="ajPar" maxlength="24" autocomplete="off"></label>
       <h2>Cor da conversa</h2><div class="cores" id="cores"></div>
@@ -264,6 +299,8 @@ header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:h
       <label class="lin"><span>Mostrar o texto no aviso<small>Desligado, aparece só “Nova mensagem”</small></span><input type="checkbox" id="previa"></label>
       <label class="lin"><span>Deixar chamar a atenção<small>Desligado, chega como mensagem comum, sem tremer</small></span><input type="checkbox" id="treme"></label>
       <button class="lin" id="bat"><span>Receber com a tela apagada<small></small></span></button>
+      <h2>Vocês dois</h2>
+      <label class="lin" id="linBicho"><span>Bichinho virtual<small></small></span><input type="checkbox" id="ajBicho"></label>
       <h2>Aplicativo</h2>
       <button class="lin" id="versao"><span>Procurar atualização<small></small></span></button>
       <div class="lin" id="srv"><span>Servidor<small></small></span></div>
@@ -314,10 +351,10 @@ let S = {tela:'conversa', passo:1, eu:'Você', par:'Amor', cor:0, notif:true, pr
 const isoDia = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 if (PREVIA) S.itens = Object.fromEntries([['t1', {txt:'Comprar pão e leite', lista:'lista-mercado', resp:'par', dia:isoDia(), hora:'18:00'}], ['t2', {txt:'Tirar o lixo', lista:'lista-casa', resp:'', dia:isoDia(), rep:'sem'}],
   ['t3', {txt:'Escolher o presente da sua mãe', resp:'eu'}], ['t4', {txt:'Trocar a lâmpada do corredor', lista:'lista-casa', feito:Date.now() - 1e7, feitoPor:'par'}]].map(([id, d], n) => [id, {id, tipo:'tarefa', v:1, d:{resp:'', cri:n, por:'eu', ...d}}]));
-if (PREVIA) for (const [id, tipo, d] of [['g1', 'gasto', {txt:'Compra da semana', valor:23480, cat:'mercado', pagou:'eu', div:'meio'}], ['g2', 'gasto', {txt:'Pizza', valor:7290, cat:'comer', pagou:'par', div:'nada'}], ['g3', 'gasto', {valor:4200, cat:'transporte', pagou:'par', div:'meio'}],
+if (PREVIA) for (const [id, tipo, d] of [['bicho-casal', 'bicho', {nome:'Mimi', esp:'gato', nasc:Date.now() - 9 * 864e5}], ['bicho-comida', 'bicho', {t:Date.now() - 4e6, n:12, por:'par'}], ['bicho-carinho', 'bicho', {t:Date.now() - 2e7, n:9}], ['bicho-brincar', 'bicho', {t:Date.now() - 1e8, n:6}], ['bicho-banho', 'bicho', {t:Date.now() - 1e8, n:3, por:'par'}], ['g1', 'gasto', {txt:'Compra da semana', valor:23480, cat:'mercado', pagou:'eu', div:'meio'}], ['g2', 'gasto', {txt:'Pizza', valor:7290, cat:'comer', pagou:'par', div:'nada'}], ['g3', 'gasto', {valor:4200, cat:'transporte', pagou:'par', div:'meio'}],
   ['c1', 'conta', {txt:'Internet', valor:9990, cat:'contas', resp:'eu', dia:isoDia(new Date(Date.now() + 864e5))}]]) S.itens[id] = {id, tipo, v:1, d:{dia:isoDia(), cri:1, por:'eu', ...d}};
 let resp = null, digitando = false, tPar = 0, fimHist = false;
-let E = {con:true, par:2, visto:0, pend:0, prox:0, fotos:true, audios:true, extras:true, tarefas:true, gastos:true, frase:'pensando em você', modo:0};      // conexão, minha e do par
+let E = {con:true, par:2, visto:0, pend:0, prox:0, fotos:true, audios:true, extras:true, tarefas:true, gastos:true, bicho:true, frase:'pensando em você', modo:0, av:'coelho'};      // conexão, minha e do par
 let sis = {aviso:true, bateria:true};                    // permissões do Android
 
 
@@ -364,6 +401,57 @@ function lista() {
 }
 // ---- chamar a atenção, animações e frase
 const WINKS = {beijo:['💋','Beijo','sobe','💋💕'], coracoes:['❤️','Corações','sobe','❤️💖💗💘'], abraco:['🤗','Abraço','gira','💞💛'], fogos:['🎆','Fogos','explode','✨💥⭐🎇'], risada:['😂','Risada','cai','😂🤣'], noite:['🌙','Boa noite','cai','⭐✨💤']};
+// ---- avatares: desenhos de 64x64. o(y, afastamento, cor, raio) põe os olhos, abertos ou dormindo
+const P = '#2b2430', boca = (y, c = P) => `<path d="M28 ${y}q2 2.6 4 0q2 2.6 4 0" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round"/>`, bochecha = (y, d, c = '#f58c8c') => `<g fill="${c}" opacity=".5"><circle cx="${32 - d}" cy="${y}" r="3"/><circle cx="${32 + d}" cy="${y}" r="3"/></g>`;
+const sorriso = '<path d="M27.5 43.500q4.5 4.5 9 0" fill="none" stroke="#7a3b32" stroke-width="1.8" stroke-linecap="round"/>', gente = (pele, atras, frente, roupa) => o => `${atras}<path d="M14 66c0-11 8-15 18-15s18 4 18 15z" fill="${roupa}"/><path d="M27 44h10v8a5 5 0 0 1-10 0z" fill="${pele}"/><circle cx="18" cy="35" r="3.5" fill="${pele}"/><circle cx="46" cy="35" r="3.5" fill="${pele}"/><ellipse cx="32" cy="34" rx="14" ry="15" fill="${pele}"/>${o(35, 6, P, 2)}${bochecha(40, 9)}${sorriso}${frente}`;
+const AVATARES = {
+  gato:['Gato', '#ffd9a8', o => `<path d="M13 32L15 12l14 9zM51 32L49 12 35 21z" fill="#f19a45"/><path d="M17 24l1-7 6 4zM47 24l-1-7-6 4z" fill="#ffc9b8"/><ellipse cx="32" cy="37" rx="20" ry="17" fill="#f19a45"/><path d="M32 20v7M26 21l1 5M38 21l-1 5" stroke="#d47a28" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="32" cy="44" rx="9" ry="6.5" fill="#fff1e0"/>${o(35, 9)}<path d="M29.5 40h5L32 42.800z" fill="#e0647a"/>${boca(43.5)}<path d="M8 38l8 1M8 44l8-1M56 38l-8 1M56 44l-8-1" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>`],
+  cao:['Cachorro', '#bfe3f5', o => `<ellipse cx="32" cy="35" rx="18" ry="18" fill="#f3dfc3"/><path d="M32 17c9 0 17 6 18 17-8 3-15-2-18-17z" fill="#b27a4b"/><path d="M17 20c-8-1-11 8-10 18 1 6 8 6 10 0zM47 20c8-1 11 8 10 18-1 6-8 6-10 0z" fill="#8a5a35"/>${o(33, 8)}<ellipse cx="32" cy="43" rx="9.5" ry="7.5" fill="#fffaf2"/><ellipse cx="32" cy="39.5" rx="3.8" ry="2.7" fill="${P}"/><path d="M30 46h4v3.500a2 2 0 0 1-4 0z" fill="#ef7d8b"/>${boca(44.5)}`],
+  urso:['Urso', '#d9efc4', o => `<circle cx="16" cy="20" r="7.5" fill="#9a6640"/><circle cx="48" cy="20" r="7.5" fill="#9a6640"/><circle cx="16" cy="20" r="3.8" fill="#d6a277"/><circle cx="48" cy="20" r="3.8" fill="#d6a277"/><circle cx="32" cy="36" r="19" fill="#9a6640"/>${o(33, 8.5)}<ellipse cx="32" cy="43" rx="9" ry="7" fill="#e6bd95"/><ellipse cx="32" cy="40" rx="3.5" ry="2.5" fill="${P}"/>${boca(44)}`],
+  panda:['Panda', '#c6ead9', o => `<circle cx="16" cy="19" r="7.5" fill="${P}"/><circle cx="48" cy="19" r="7.5" fill="${P}"/><circle cx="32" cy="36" r="19" fill="#fff"/><ellipse cx="23" cy="35" rx="5.5" ry="6.8" transform="rotate(25 23 35)" fill="${P}"/><ellipse cx="41" cy="35" rx="5.5" ry="6.8" transform="rotate(-25 41 35)" fill="${P}"/>${o(34.5, 8.5, '#fff', 2)}<ellipse cx="32" cy="42" rx="3.2" ry="2.3" fill="${P}"/>${boca(45)}${bochecha(45, 13)}`],
+  coelho:['Coelho', '#f9cfe0', o => `<ellipse cx="23" cy="16" rx="6" ry="14" transform="rotate(-8 23 16)" fill="#fff"/><ellipse cx="41" cy="16" rx="6" ry="14" transform="rotate(8 41 16)" fill="#fff"/><ellipse cx="23" cy="17" rx="2.8" ry="9.5" transform="rotate(-8 23 17)" fill="#f7a8c0"/><ellipse cx="41" cy="17" rx="2.8" ry="9.5" transform="rotate(8 41 17)" fill="#f7a8c0"/><ellipse cx="32" cy="40" rx="18" ry="16" fill="#fff"/>${o(38, 8)}<path d="M29.8 42.500h4.400L32 45z" fill="#ee6f94"/>${boca(46)}${bochecha(45, 12)}`],
+  raposa:['Raposa', '#cfe0ff', o => `<path d="M11 33L13 10l16 11zM53 33L51 10 35 21z" fill="#e8652b"/><path d="M16 22l1-7 6 4zM48 22l-1-7-6 4z" fill="${P}"/><path d="M11 32c2-9 11-14 21-14s19 5 21 14c-2 11-12 21-21 21S13 43 11 32z" fill="#e8652b"/><path d="M11 33c8-1 15 3 21 11 6-8 13-12 21-11-3 11-12 20-21 20S14 44 11 33z" fill="#fff"/>${o(34, 9)}<ellipse cx="32" cy="46" rx="3.4" ry="2.6" fill="${P}"/>`],
+  pinguim:['Pinguim', '#b8e6f2', o => `<circle cx="32" cy="35" r="20" fill="#34415c"/><path d="M32 28c3-6 15-5 15 6 0 9-7 17-15 17s-15-8-15-17c0-11 12-12 15-6z" fill="#fff"/>${o(34, 7)}<path d="M27 39.500q5-4 10 0-5 6-10 0z" fill="#f6a52d"/>${bochecha(42, 10)}`],
+  sapo:['Sapo', '#fbe7a1', o => `<circle cx="20" cy="22" r="8.5" fill="#6fbf5a"/><circle cx="44" cy="22" r="8.5" fill="#6fbf5a"/><ellipse cx="32" cy="38" rx="21" ry="15.5" fill="#6fbf5a"/><circle cx="20" cy="22" r="5.5" fill="#fff"/><circle cx="44" cy="22" r="5.5" fill="#fff"/>${o(22, 12, P, 2.9)}<path d="M20 40q12 9 24 0" fill="none" stroke="#2f6b2a" stroke-width="2.2" stroke-linecap="round"/><path d="M30 34v.1M34 34v.1" stroke="#2f6b2a" stroke-width="2" stroke-linecap="round"/>${bochecha(40, 17)}`],
+  coala:['Coala', '#ead7f7', o => `<circle cx="13" cy="27" r="10" fill="#97a3b3"/><circle cx="51" cy="27" r="10" fill="#97a3b3"/><circle cx="13" cy="28" r="5.5" fill="#f4c6d2"/><circle cx="51" cy="28" r="5.5" fill="#f4c6d2"/><ellipse cx="32" cy="36" rx="18" ry="18" fill="#a9b4c2"/>${o(33, 9.5)}<ellipse cx="32" cy="39" rx="4.3" ry="6" fill="${P}"/>${boca(47.5)}`],
+  leao:['Leão', '#d3ecc9', o => `<g fill="#c4702a">${[...Array(10).keys()].map(i => `<circle cx="${(32 + 17 * Math.cos(i * .6283)).toFixed(1)}" cy="${(35 + 17 * Math.sin(i * .6283)).toFixed(1)}" r="8"/>`).join('')}</g><circle cx="32" cy="36" r="16.5" fill="#f6bf55"/>${o(33, 7.5)}<ellipse cx="32" cy="42.5" rx="7.5" ry="5.5" fill="#fff0cf"/><path d="M29 39h6l-3 3.500z" fill="#8a4a2a"/>${boca(43.5)}`],
+  coruja:['Coruja', '#ffd6c2', o => `<path d="M14 15l10 6h16l10-6-2 16v8c0 9-7 15-16 15s-16-6-16-15v-8z" fill="#8c6a9e"/><path d="M22 44q10-6 20 0-2 10-10 10t-10-10z" fill="#d9c3e6"/><circle cx="24" cy="32" r="8.5" fill="#fff"/><circle cx="40" cy="32" r="8.5" fill="#fff"/>${o(32, 8, P, 3.8)}<path d="M29 36h6l-3 5.500z" fill="#f6a52d"/>`],
+  porco:['Porquinho', '#c9e4ff', o => `<path d="M14 26l1-13 12 7zM50 26l-1-13-12 7z" fill="#ec8fa6"/><circle cx="32" cy="36" r="19" fill="#f9b4c4"/>${o(32, 9.5)}<ellipse cx="32" cy="41" rx="8" ry="6" fill="#ec8fa6"/><ellipse cx="29.3" cy="41" rx="1.5" ry="2.3" fill="#a84a63"/><ellipse cx="34.7" cy="41" rx="1.5" ry="2.3" fill="#a84a63"/><path d="M28.5 49.500q3.5 2.5 7 0" fill="none" stroke="#a84a63" stroke-width="1.7" stroke-linecap="round"/>`],
+  gente1:['Cabelo curto', '#cfe8d5', gente('#f3c6a3', '', '<path d="M17 33c-2-13 6-19 15-19s17 6 15 19c-2-5-4-7-6-9-6 3-14 3-19 1-2 2-4 4-5 8z" fill="#4a3226"/>', '#4a86c5')],
+  gente2:['Cabelo longo', '#ffe0b5', gente('#f3c6a3', '<path d="M15 34c-2-14 7-21 17-21s19 7 17 21l2 20H13z" fill="#7a4526"/>', '<path d="M18 34c0-10 4-16 14-16s14 6 14 16c-3-3-6-6-8-10-5 5-13 6-20 10z" fill="#7a4526"/>', '#d95c7f')],
+  gente3:['Cabelo cacheado', '#d8d4f7', gente('#9a623f', '<g fill="#2c1d19"><circle cx="18" cy="24" r="9"/><circle cx="46" cy="24" r="9"/><circle cx="32" cy="17" r="11"/><circle cx="15" cy="35" r="7.5"/><circle cx="49" cy="35" r="7.5"/></g>', '<g fill="#2c1d19"><circle cx="23" cy="22" r="5"/><circle cx="32" cy="20" r="5.5"/><circle cx="41" cy="22" r="5"/></g>', '#f2a93b')],
+  gente4:['Barba', '#fbd3c8', gente('#d79a6c', '', '<path d="M18 34c0 13 5 18 14 18s14-5 14-18c-2 5-4 6-7 6-3-1-11-1-14 0-3 0-5-1-7-6z" fill="#33231c"/><path d="M27.5 43.500q4.5 4 9 0" fill="none" stroke="#f3c9b0" stroke-width="2" stroke-linecap="round"/><path d="M17 32c-1-12 6-18 15-18s16 6 15 18c-2-4-3-6-4-9-7 2-15 2-22 0-1 3-2 5-4 9z" fill="#33231c"/>', '#4f9a76')],
+  gente5:['Coque', '#c8eaf0', gente('#c98a5e', '<circle cx="32" cy="12" r="7.5" fill="#1f1a24"/>', '<path d="M17 33c-1-12 6-18 15-18s16 6 15 18c-2-6-7-9-15-10-8 1-13 4-15 10z" fill="#1f1a24"/>', '#8a63c9')],
+  gente6:['Óculos', '#f3e3a8', gente('#f7d3b5', '', '<path d="M17 32c-3-12 5-19 14-19 4-3 14 0 14 6 3 3 3 8 2 13-2-3-3-5-4-8-8 0-14-1-18-3-4 2-6 6-8 11z" fill="#d9a441"/><g fill="none" stroke="#3a3340" stroke-width="1.7"><circle cx="26" cy="35" r="5"/><circle cx="38" cy="35" r="5"/><path d="M31 35h2"/></g>', '#e0693e')],
+};
+const olhos = dorme => (y, d, c = P, r = 2.5) => dorme ? [-d, d].map(x => `<path d="M${29.4 + x} ${y}q2.6 2.4 5.2 0" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round"/>`).join('') : `<g class="olhos" fill="${c}">${[-d, d].map(x => `<circle cx="${32 + x}" cy="${y}" r="${r}"/>`).join('')}</g>` + (c === P && r > 1.9 ? [-d, d].map(x => `<circle cx="${32.8 + x}" cy="${y - .8}" r="${(r / 3).toFixed(1)}" fill="#fff"/>`).join('') : '');
+const temAv = id => Object.hasOwn(AVATARES, id);
+let nClip = 0;
+function desenhoAv(id, dorme) {
+  const [, fundo, f] = AVATARES[id], c = 'av' + ++nClip;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64"><clipPath id="${c}"><circle cx="32" cy="32" r="32"/></clipPath><g clip-path="url(#${c})" stroke="none"><rect width="64" height="64" fill="${fundo}"/>${f(olhos(dorme))}</g>${dorme ? '<path d="M47 7h6l-6 7h6" fill="none" stroke="#5b5468" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' : ''}</svg>`;
+}
+// sem avatar escolhido, a inicial do nome
+function poeAv(e, id, nome, dorme) {
+  const k = [id, nome, dorme].join('|'); if (e.dataset.k === k) return; e.dataset.k = k;
+  if (temAv(id)) e.innerHTML = desenhoAv(id, dorme); else e.textContent = [...String(nome || '').trim()][0]?.toUpperCase() || '♥';
+}
+function avatares() {
+  const on = E.con && E.par > 0; poeAv($('avPar'), E.av, S.par, !on); $('avPar').classList.toggle('digita', digitando);
+  poeAv($('avEu'), S.av, S.eu, false); $('ajAv').querySelector('small').textContent = temAv(S.av) ? AVATARES[S.av][0] : 'Escolha um bichinho ou bonequinho';
+}
+function escolheAv() {
+  const grade = (tit, ids) => { const g = el('div', 'grade'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', tit); for (const id of ids) { const b = el('button'); b.innerHTML = desenhoAv(id); b.setAttribute('aria-label', AVATARES[id][0]); b.setAttribute('aria-pressed', id === S.av); b.onclick = () => troca(id); g.append(b); } return [el('p', 'dim', tit), g]; };
+  const troca = id => { S.av = id; N.ajuste('av', id); fecha(); avatares(); }, ids = Object.keys(AVATARES), c = el('button', 'leve', 'Cancelar'), x = el('button', 'leve', 'Usar só a inicial do nome'); c.onclick = fecha; x.onclick = () => troca('');
+  const d = el('div'); d.id = 'escolheAv'; d.append(...grade('Bichinhos', ids.filter(i => !i.startsWith('gente'))), ...grade('Bonequinhos', ids.filter(i => i.startsWith('gente'))));
+  folha(el('h2', '', 'Seu avatar'), d, ...temAv(S.av) ? [x] : [], c); document.activeElement.blur();
+}
+// a notificação do Android não sabe desenhar: a página entrega o desenho pronto
+let pngDe = '';
+async function avNoAviso() {
+  if (!window.Android || !temAv(E.av) || pngDe === E.av) return; const id = pngDe = E.av;
+  try { const i = new Image(), c = el('canvas'); i.src = 'data:image/svg+xml,' + encodeURIComponent(desenhoAv(id)); await i.decode(); c.width = c.height = 128; c.getContext('2d').drawImage(i, 0, 0, 128, 128); N.avatarPng(id, c.toDataURL('image/png').split(',')[1]); } catch (x) { console.warn(x); }
+}
 const MODOS = ['Disponível', 'Ocupado', 'Ausente', 'Volto logo'];
 const winkDe = m => WINKS[m.foto.q] || ['✨','Animação','explode','✨'], calmo = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function cartao(m) {
@@ -565,7 +653,7 @@ function estado() {
     : E.par === 1 ? 'conectado' : E.par < 0 ? 'verificando…' : E.visto ? 'desconectado, visto ' + quando(E.visto) : 'desconectado';
   const on = E.con && E.par > 0, e = $('estado');
   if (on && E.extras) { e.dataset.modo = E.modo || 0; if (E.modo && !digitando) e.textContent = MODOS[E.modo].toLowerCase(); } else delete e.dataset.modo;
-  $('frase').hidden = !E.frase; $('frase').textContent = E.frase || '';
+  avatares(); $('frase').hidden = !E.frase; $('frase').textContent = E.frase || '';
   const n = E.pend, mostra = n > 0 && (!E.con || E.par === 0);
   if (mostra) $('pend').firstChild.textContent = (E.con ? nome + ' está sem conexão. ' : 'Você está sem conexão. ')
     + (n > 1 ? n + ' mensagens aguardando' : '1 mensagem aguardando')
@@ -636,13 +724,13 @@ function cor() {
 
 function ir(t) {
   S.tela = t; if (t !== 'conversa') { paraSom(); soltaGravar(false); } $('veu').hidden = true; N.naConversa(t === 'conversa');
-  ['parear', 'conversa', 'tarefas', 'dinheiro', 'ajustes'].forEach(n => $(n).hidden = n !== t); $('toque').hidden = true;
+  ['parear', 'conversa', 'tarefas', 'dinheiro', 'bicho', 'ajustes'].forEach(n => $(n).hidden = n !== t); $('toque').hidden = true;
   $('barra').hidden = !['conversa', 'tarefas', 'dinheiro'].includes(t); for (const b of $('barra').children) b.dataset.t === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   if (t === 'conversa') $('barra').firstElementChild.classList.remove('novo');
   if (t === 'tarefas') { S.novoTar = false; N.estado(); } if (t === 'dinheiro') { S.novoDin = false; mesVisto = ''; N.estado(); } telasItens(); if (t === 'dinheiro') $('din').scrollTop = 0;
   if (t === 'parear') parear();
   if (t === 'conversa') { $('par').textContent = S.par || 'Seu par'; estado(); libera(); lista(); desce(); N.estado(); abreGuardada(); }
-  if (t === 'ajustes') { $('ajEu').value = S.eu; $('ajPar').value = S.par; $('notif').checked = S.notif; $('previa').checked = S.previa; $('previa').disabled = !S.notif; $('treme').checked = S.treme !== false; $('nuvem').checked = S.nuvem !== false; if (N.nuvemEm) S.nuvemEm = +N.nuvemEm(); nuvem(); servidor(); minhaFrase(); libera(); ultimoBk(); }
+  if (t === 'ajustes') { $('ajEu').value = S.eu; $('ajPar').value = S.par; $('notif').checked = S.notif; $('previa').checked = S.previa; $('previa').disabled = !S.notif; $('treme').checked = S.treme !== false; $('nuvem').checked = S.nuvem !== false; if (N.nuvemEm) S.nuvemEm = +N.nuvemEm(); nuvem(); servidor(); minhaFrase(); avatares(); ajusteBicho(); libera(); ultimoBk(); }
 }
 
 function responder(m) {
@@ -663,8 +751,8 @@ function enviar() {
 window.recebe = e => {
   const noFim = $('lista').scrollHeight - $('lista').scrollTop - $('lista').clientHeight < 120;
   const m = e.id && S.msgs.find(x => x.id === e.id);
-  if (e.k === 'msg') { if (!e.m.eu && S.tela !== 'conversa') $('barra').firstElementChild.classList.add('novo'); if (!S.msgs.some(x => x.id === e.m.id)) S.msgs.push(e.m); lista(); if (noFim || e.m.eu) desce(); if (!e.m.eu && extra(e.m)) { if (e.visivel !== false && naTela()) mostraExtra(e.m); else guardada = e.m; } }
-  else if (e.k === 'it') { for (const i of e.l) if (i.v >= (S.itens?.[i.id]?.v || 0)) (S.itens ||= {})[i.id] = i; if (!e.meu) for (const i of e.l) { if (i.tipo === 'tarefa' || i.tipo === 'lista') S.novoTar = S.tela !== 'tarefas' || S.novoTar; else S.novoDin = S.tela !== 'dinheiro' || S.novoDin; } telasItens(); }
+  if (e.k === 'msg') { if (!e.m.eu && S.tela !== 'conversa') $('barra').firstElementChild.classList.add('novo'); if (!S.msgs.some(x => x.id === e.m.id)) S.msgs.push(e.m); lista(); if (!e.m.eu) bichoOuve(e.m); if (noFim || e.m.eu) desce(); if (!e.m.eu && extra(e.m)) { if (e.visivel !== false && naTela()) mostraExtra(e.m); else guardada = e.m; } }
+  else if (e.k === 'it') { for (const i of e.l) if (i.v >= (S.itens?.[i.id]?.v || 0)) (S.itens ||= {})[i.id] = i; if (!e.meu) for (const i of e.l) { if (i.tipo === 'bicho') { if (!e.tudo) bichoMudou(i); } else if (i.tipo === 'tarefa' || i.tipo === 'lista') S.novoTar = S.tela !== 'tarefas' || S.novoTar; else S.novoDin = S.tela !== 'dinheiro' || S.novoDin; } telasItens(); }
   else if (e.k === 'aba') { if (S.tela !== 'parear') { fecha(); ir(e.aba); } }
   else if (e.k === 'ft') { if (e.ok) { delete prog[e.id]; if (m) m.fotoOk = 1; } else prog[e.id] = e.feito + ' de ' + e.tot; if (m) { lista(); if (noFim) desce(); } }
   else if (e.k === 'foto') mandaFoto(e);
@@ -673,18 +761,18 @@ window.recebe = e => {
   else if (e.k === 'st') { if (m && m.st < e.st) { m.st = e.st; lista(); } }
   else if (e.k === 're') { if (m) { if (e.e) m.re = e.e; else delete m.re; lista(); if (noFim) desce(); } }
   else if (e.k === 'dig') { if (digitando !== e.on) { digitando = e.on; estado(); lista(); if (noFim) desce(); } }
-  else if (e.k === 'estado') { const mudou = E.con !== e.con || E.par !== e.par; E = e; if (mudou && S.msgs.some(m => m.foto && m.eu && m.st < 2)) lista(); estado(); conexao(); servidor(); telasItens(); if (noFim) desce(); }
+  else if (e.k === 'estado') { const mudou = E.con !== e.con || E.par !== e.par; E = e; if (mudou && S.msgs.some(m => m.foto && m.eu && m.st < 2)) lista(); estado(); avNoAviso(); conexao(); servidor(); telasItens(); if (noFim) desce(); }
   else if (e.k === 'atu') { atu = e; atualizacao(); }
   else if (e.k === 'bk') backup(e);
   else if (e.k === 'sis') { sis = e; libera(); }
-  else if (e.k === 'nome') { if (!S.apelido) { S.par = e.nome; $('par').textContent = S.par; } }
+  else if (e.k === 'nome') { if (!S.apelido) { S.par = e.nome; $('par').textContent = S.par; avatares(); } }
   else if (e.k === 'pareado') { S.passo = 1; S.codigo = ''; ir('conversa'); if (!sis.aviso) N.liberar('aviso'); }
 };
 // botão voltar do Android: true quando a página tratou
 window.voltar = () => {
   if (!$('ver').hidden) { fechaFoto(); return true; }
   if (!$('veu').hidden) { fecha(); return true; }
-  if (S.tela === 'ajustes' || S.tela === 'tarefas' || S.tela === 'dinheiro') { ir('conversa'); return true; }
+  if (S.tela === 'ajustes' || S.tela === 'tarefas' || S.tela === 'dinheiro' || S.tela === 'bicho') { ir('conversa'); return true; }
   if (S.tela === 'parear' && S.passo === 3) { S.passo = 1; parear(); return true; }
   return false;
 };
@@ -712,7 +800,7 @@ function salvaItem(id, tipo, d) {
   (S.itens ||= {})[id] = {id, tipo, v:S.itens[id]?.v || 0, ...d && {d}}; // mostra já; o motor confirma com a hora certa
   N.salvarItem(id, tipo, d ? JSON.stringify(d) : ''); telasItens();
 }
-const telasItens = () => { tarefas(); dinheiro(); };
+const telasItens = () => { tarefas(); dinheiro(); bicho(); };
 const criaTarefa = d => salvaItem(novoId(), 'tarefa', {txt:'', lista:'', resp:'', dia:'', hora:'', rep:'', feito:0, cri:Date.now(), por:'eu', ...d});
 const paraData = x => { const [a, m, d] = x.split('-').map(Number); return new Date(a, m - 1, d); };
 function nomeDia(x) {
@@ -783,6 +871,98 @@ function faixaItens(f, entende, falta) {
   const velho = !entende && E.par >= 0; f.hidden = !velho && !E.sos; f.lastChild.hidden = velho;
   f.firstChild.textContent = velho ? quem('par') + ' precisa da versão ' + falta + ' chegam depois que atualizar.' : 'Há tarefas ou gastos deste celular que ainda não foram para ' + quem('par') + '.';
 }
+// ---- bichinho do casal. O bicho e cada cuidado são itens separados: se os dois cuidarem ao mesmo tempo, nada se perde.
+// Os medidores são calculados pela hora do último cuidado. Ele nunca morre nem vai embora: só fica tristinho.
+const BICHO = 'bicho-casal', HORA = 36e5;
+const CUIDADOS = {comida:['Comida', 'Dar comida', '🍎', 24, 'deu comida para'], banho:['Limpeza', 'Dar banho', '🫧', 72, 'deu banho em'], brincar:['Diversão', 'Brincar', '⚽', 36, 'brincou com'], carinho:['Carinho', 'Carinho', '❤️', 24, 'fez carinho em']};
+const CORPO = {gato:['#f19a45', '#fff1e0'], cao:['#f3dfc3', '#fffaf2'], urso:['#9a6640', '#e6bd95'], panda:['#2b2430', '#fff'], coelho:['#fff', '#fbe3ec'], raposa:['#e8652b', '#fff'], pinguim:['#34415c', '#fff'], sapo:['#6fbf5a', '#d9f0b8'], coala:['#a9b4c2', '#eef1f5'], leao:['#f6bf55', '#fff0cf'], coruja:['#8c6a9e', '#d9c3e6'], porco:['#f9b4c4', '#fde0e7']};
+const bichoD = () => { const d = S.itens?.[BICHO]?.d; return d && CORPO[d.esp] ? d : null; }, temBicho = () => S.bicho !== false && !!bichoD();
+const cuidado = k => S.itens?.['bicho-' + k]?.d || {}, nivel = k => { const t = +cuidado(k).t || +bichoD()?.nasc || 0; return Math.round(Math.max(0, Math.min(100, 100 - (Date.now() - t) / (CUIDADOS[k][3] * HORA) * 100))); };
+const cuidados = () => Object.keys(CUIDADOS).reduce((s, k) => s + (+cuidado(k).n || 0), 0), fase = () => { const n = cuidados(); return n < 15 ? 0 : n < 50 ? 1 : 2; };
+const pior = () => Object.keys(CUIDADOS).map(k => [nivel(k), k]).sort((a, b) => a[0] - b[0])[0], QUER = {comida:'está com fome', banho:'precisa de um banho', brincar:'quer brincar', carinho:'quer carinho'};
+let acordadoAte = 0, vistoBicho = false; const noite = () => { const h = new Date().getHours(); return h >= 22 || h < 7; }, dormindo = () => noite() && Date.now() > acordadoAte;
+function desenhoBicho(esp, dorme, triste, sujo) {
+  const [cor, barriga] = CORPO[esp];
+  return `<svg viewBox="0 -4 64 92" aria-hidden="true" stroke="none"><ellipse cx="32" cy="84" rx="19" ry="3" fill="#0003"/><g class="corpo"><ellipse cx="17" cy="63" rx="4.5" ry="8" transform="rotate(28 17 63)" fill="${cor}"/><ellipse cx="47" cy="63" rx="4.5" ry="8" transform="rotate(-28 47 63)" fill="${cor}"/><ellipse cx="32" cy="66" rx="16" ry="17" fill="${cor}"/><ellipse cx="32" cy="69" rx="10" ry="12" fill="${barriga}"/><ellipse cx="24" cy="82" rx="7" ry="4" fill="${cor}"/><ellipse cx="40" cy="82" rx="7" ry="4" fill="${cor}"/><g class="cabeca">${AVATARES[esp][2](olhos(dorme))}${triste && !dorme ? '<path d="M17 39q-3.5 5 0 6.5 3.5-1.5 0-6.500z" fill="#6cc3f5"/>' : ''}</g>${sujo ? '<g fill="#6b4a2b" opacity=".55"><ellipse cx="24" cy="63" rx="3.5" ry="2.5"/><ellipse cx="39" cy="74" rx="4" ry="2.5"/><ellipse cx="44" cy="25" rx="3" ry="2"/></g>' : ''}</g></svg>`;
+}
+function humor() {
+  const d = bichoD(), [n, k] = pior(), dorme = dormindo(); // de noite ele dorme, mesmo com fome
+  return {dorme, triste:n < 25, frase:dorme ? d.nome + ' está dormindo' : n < 25 ? d.nome + ' ' + QUER[k] : n < 60 ? d.nome + ' está bem' : d.nome + ' está feliz da vida'};
+}
+function bicho() {
+  const tem = temBicho(), b = $('abreBicho'); b.hidden = !tem;
+  const pa = $('passeio'); if (pa.hidden === tem) { const fim = L.scrollHeight - L.scrollTop - L.clientHeight < 120; pa.hidden = !tem; if (fim) desce(); }
+  if (!tem) { if (S.tela === 'bicho') ir('conversa'); return; }
+  const d = bichoD(), h = humor(), kb = [d.esp, h.dorme].join(); b.setAttribute('aria-label', h.frase); b.classList.toggle('quer', h.triste && !h.dorme);
+  if (b.dataset.k !== kb) { b.dataset.k = kb; b.innerHTML = desenhoAv(d.esp, h.dorme); }
+  const an = $('andador'), ka = [d.esp, h.dorme, h.triste, nivel('banho') < 30].join(); an.setAttribute('aria-label', h.frase + '. Fazer carinho');
+  if (an.dataset.k !== ka) { an.dataset.k = ka; an.innerHTML = desenhoBicho(d.esp, h.dorme, h.triste, nivel('banho') < 30); }
+  if (S.tela !== 'bicho') return;
+  $('biNome').textContent = d.nome; const dias = Math.max(0, Math.floor((Date.now() - d.nasc) / 864e5));
+  $('biIdade').textContent = ['Filhote', 'Jovem', 'Crescido'][fase()] + ' · ' + (dias === 0 ? 'chegou hoje' : dias === 1 ? 'com vocês há 1 dia' : 'com vocês há ' + dias + ' dias');
+  const c = $('biCena'), sujo = nivel('banho') < 30, kc = [d.esp, h.dorme, h.triste, sujo].join(); if (c.dataset.k !== kc) { c.dataset.k = kc; c.innerHTML = desenhoBicho(d.esp, h.dorme, h.triste, sujo); }
+  c.dataset.fase = fase(); c.classList.toggle('noite', noite()); c.setAttribute('aria-label', 'Fazer carinho em ' + d.nome); $('biHumor').textContent = h.frase;
+  $('biMed').replaceChildren(...Object.entries(CUIDADOS).map(([k, [nome, acao, ic]]) => {
+    const n = nivel(k), u = cuidado(k), b = el('button', 'cuida'), t = el('span'), barra = el('i'), dentro = el('i'); dentro.style.width = n + '%'; barra.append(dentro); b.dataset.c = k; if (n < 25) b.classList.add('baixo');
+    b.setAttribute('aria-label', acao + '. ' + nome + ': ' + n + '%'); t.append(acao, barra, el('small', '', u.t ? quem(u.por) + ', ' + (dia(u.t) === 'Hoje' ? hora(u.t) : dia(u.t) === 'Ontem' ? 'ontem' : new Date(+u.t).toLocaleDateString('pt-BR', {day:'numeric', month:'numeric'})) : 'Ainda ninguém')); b.append(el('b', '', ic), t); b.onclick = () => cuida(k); return b;
+  }));
+}
+// na conversa ele passeia acima do campo de mensagem: toque nele faz carinho, toque no chão joga a bolinha
+let andaX = 0, tAnda, tPasso;
+function andaPara(x, ms = 1200) {
+  const a = $('andador'), max = Math.max(0, $('passeio').clientWidth - 44); andaX = Math.max(0, Math.min(max, x));
+  a.style.transitionDuration = ms + 'ms'; a.style.transform = `translateX(${andaX}px)`; a.classList.add('anda'); clearTimeout(tPasso); tPasso = setTimeout(() => a.classList.remove('anda'), ms);
+}
+function passeia() {
+  clearTimeout(tAnda); tAnda = setTimeout(passeia, 5000 + Math.random() * 7000);
+  if (S.tela !== 'conversa' || document.visibilityState !== 'visible' || !temBicho() || dormindo() || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const x = Math.random() * $('passeio').clientWidth; andaPara(x, 500 + Math.abs(x - andaX) * 14);
+}
+function pulinho(ic) {
+  const c = $('andador').querySelector('.corpo'); if (!c || $('passeio').hidden) return;
+  c.classList.remove('pula'); void c.getBoundingClientRect(); c.classList.add('pula'); c.onanimationend = () => c.classList.remove('pula');
+  if (ic) for (let i = 0; i < 3; i++) { const e = el('span', 'sobe', ic); e.style.left = andaX + i * 13 + 'px'; e.style.animationDelay = i * .15 + 's'; e.onanimationend = () => e.remove(); $('passeio').append(e); }
+}
+function jogaBola(x) {
+  const p = $('passeio'); if (p.querySelector('.bola')) return; acordadoAte = Date.now() + 6e4; bicho();
+  const b = el('span', 'bola', '⚽'), ms = 350 + Math.abs(x - 22 - andaX) * 4; b.style.left = x + 'px'; p.append(b); andaPara(x - 22, ms); clearTimeout(tAnda); tAnda = setTimeout(passeia, ms + 4000);
+  setTimeout(() => { b.remove(); if (temBicho()) cuida('brincar'); }, ms);
+}
+// chegou mensagem do par
+function bichoOuve(m) { if (!temBicho() || dormindo()) return; pulinho(/❤|💋|😍|🥰|💕|\b(te amo|amor|saudade)/i.test(m.txt || '') || m.foto?.q === 'beijo' ? '❤️' : ''); }
+function festa(k) {
+  if (S.tela === 'conversa') return pulinho(CUIDADOS[k][2]);
+  const c = $('biCena'), corpo = c.querySelector('.corpo'); if (!corpo) return;
+  corpo.classList.remove('pula'); void c.offsetWidth; corpo.classList.add('pula');
+  for (let i = 0; i < 6; i++) { const e = el('span', 'cai', CUIDADOS[k][2]); e.style.left = 12 + Math.random() * 70 + '%'; e.style.animationDelay = i * .12 + 's'; e.onanimationend = () => e.remove(); c.append(e); }
+}
+function cuida(k) {
+  const n = nivel(k), u = cuidado(k); acordadoAte = Date.now() + 6e4;
+  // cheio: a animação vale, mas não gasta envio
+  if (!u.t || n < 90) salvaItem('bicho-' + k, 'bicho', {t:Date.now(), por:'eu', n:(+u.n || 0) + 1}); else { bicho(); if (k === 'comida') aviso(bichoD().nome + ' está de barriga cheia'); }
+  festa(k);
+}
+// i: item que chegou do par
+function bichoMudou(i) {
+  if (!temBicho() || !i.d || S.tela === 'parear') return; const d = bichoD();
+  if (i.id === BICHO) { if (!i.era) aviso(quem('par') + ' trouxe ' + d.nome + ' para vocês cuidarem'); return; }
+  const k = i.id.slice(6); if (!CUIDADOS[k] || i.d.por !== 'par' || Date.now() - i.d.t > 6e5) return; festa(k); if (document.visibilityState === 'visible') aviso(quem('par') + ' ' + CUIDADOS[k][4] + ' ' + d.nome);
+}
+function adota() {
+  const d = bichoD(), f = el('form'), t = el('input'), g = el('div', 'grade'), erro = el('p', 'erro'), c = el('button', 'leve', 'Cancelar'); let esp = d?.esp || 'gato'; erro.setAttribute('role', 'alert');
+  t.id = 'biT'; t.maxLength = 16; t.autocomplete = 'off'; t.placeholder = 'Ex.: Mimi'; t.value = d?.nome || ''; c.type = 'button'; c.onclick = () => { fecha(); ajusteBicho(); }; g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Qual bichinho');
+  for (const id of Object.keys(CORPO)) { const b = el('button'); b.type = 'button'; b.innerHTML = desenhoAv(id); b.setAttribute('aria-label', AVATARES[id][0]); b.setAttribute('aria-pressed', id === esp); b.onclick = () => { esp = id; for (const x of g.children) x.setAttribute('aria-pressed', x === b); }; g.append(b); }
+  f.append(g, campoDe('Nome', t), ...!E.bicho && E.par >= 0 ? [el('p', 'dim nota', quem('par') + ' vai ver o bichinho depois de atualizar para a versão 2.1.')] : [], erro, el('button', 'cheio', d ? 'Salvar' : 'Adotar'));
+  if (d) { const x = el('button', 'leve', 'Despedir de ' + d.nome); x.type = 'button'; x.onclick = () => confirma('Despedir de ' + d.nome + '?', 'O bichinho some dos dois celulares e o tempo de vocês com ele recomeça do zero. Para só esconder daqui, desligue em Ajustes.', 'Despedir', () => { salvaItem(BICHO, 'bicho', null); for (const k in CUIDADOS) salvaItem('bicho-' + k, 'bicho', null); ajusteBicho(); }); f.append(x); }
+  f.append(c); f.onsubmit = e => {
+    e.preventDefault(); const nome = t.value.trim(); if (!nome) { erro.textContent = 'Escolha um nome para o bichinho.'; return t.focus(); } fecha();
+    ligaBicho(true); if (d) salvaItem(BICHO, 'bicho', {...(bichoD() || d), nome, esp}); else { for (const k in CUIDADOS) if (S.itens?.['bicho-' + k]?.d) salvaItem('bicho-' + k, 'bicho', null); salvaItem(BICHO, 'bicho', {nome, esp, nasc:Date.now(), por:'eu'}); ir('bicho'); }
+    if (!sis.aviso) N.liberar('aviso');
+  };
+  folha(el('h2', '', d ? 'Editar bichinho' : 'Adotar um bichinho'), f); document.activeElement.blur();
+}
+function ligaBicho(v) { S.bicho = v; N.ajuste('bicho', v ? '1' : '0'); ajusteBicho(); bicho(); }
+function ajusteBicho() { const d = bichoD(); $('ajBicho').checked = temBicho(); $('linBicho').querySelector('small').textContent = d ? d.nome + (S.bicho === false ? ' está escondido neste celular' : ', cuidado por vocês dois') : 'Um bichinho virtual para vocês cuidarem juntos'; }
 const campoDe = (rot, x) => { const l = el('label', 'campo'); l.append(el('span', '', rot), x); return l; };
 const escolha = (id, ops, v) => { const s = el('select'); s.id = id; for (const [k, t] of ops) { const o = el('option', '', t); o.value = k; s.append(o); } s.value = v; if (s.selectedIndex < 0) s.selectedIndex = 0; return s; };
 // i: tarefa que existe; sem ele, cria uma com o texto dado
@@ -1011,6 +1191,11 @@ $('verFecha').onclick = fechaFoto;
 $('verSalva').onclick = () => { if (vendo) { $('verSalva').textContent = 'Salvando…'; N.salvarFoto(vendo.id); } };
 $('ver').querySelector('.area').ondblclick = () => $('ver').classList.toggle('zoom');
 $('abreEx').onclick = menuExtra;
+$('ajAv').onclick = escolheAv;
+$('ajBicho').onchange = e => { if (e.target.checked && !bichoD()) { e.target.checked = false; return adota(); } ligaBicho(e.target.checked); };
+$('abreBicho').onclick = () => ir('bicho'); $('biVolta').onclick = () => ir('conversa'); $('biEdita').onclick = adota; $('biCena').onclick = () => cuida('carinho');
+$('andador').onclick = e => { e.stopPropagation(); cuida('carinho'); }; $('passeio').onclick = e => jogaBola(e.clientX - $('passeio').getBoundingClientRect().left); tAnda = setTimeout(passeia, 2500);
+setInterval(() => { if (document.visibilityState === 'visible') bicho(); }, 30000);
 $('perfil').onclick = $('ajFrase').onclick = perfil;
 $('treme').onchange = e => { S.treme = e.target.checked; N.ajuste('treme', S.treme ? '1' : '0'); };
 $('semResp').onclick = () => responder(null);
@@ -1068,7 +1253,7 @@ function inicia(d) {
   const u = S.msgs.at(-1); if (u && !u.eu && u.st < 3 && extra(u) && Date.now() - u.t < 864e5) guardada = u;
   cor(); ajusta(); atualizacao();
   const h = location.hash.slice(1);
-  ir(PREVIA && ['parear', 'conversa', 'tarefas', 'dinheiro', 'ajustes'].includes(h) ? h : S.tela);
+  ir(PREVIA && ['parear', 'conversa', 'tarefas', 'dinheiro', 'bicho', 'ajustes'].includes(h) ? h : S.tela);
 }
 const N = window.Android || (WEB ? NosWeb.criaPonte() : simulado());
 const hot = window.claude?.hot;
