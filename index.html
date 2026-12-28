@@ -223,7 +223,7 @@ header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:h
     <div class="faixa" id="pend" role="status" hidden><span></span><button>Tentar agora</button></div>
     <div id="resp" hidden><div></div><button class="ico" id="semResp" aria-label="Cancelar resposta"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
     <form id="form">
-      <button type="button" class="ico" id="clipe" aria-label="Enviar foto"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3.5 2.5L16 12l4.5 4"/></svg></button>
+      <button type="button" class="ico" id="clipe" aria-label="Tirar ou enviar foto"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3.5 2.5L16 12l4.5 4"/></svg></button>
       <textarea id="txt" rows="1" maxlength="4000" placeholder="Mensagem" aria-label="Mensagem"></textarea>
       <div id="grav" role="status" hidden><i></i><b>0:00</b><span>← Arraste para cancelar</span></div>
       <button type="button" id="mic" aria-label="Segure para gravar áudio"><svg viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
@@ -266,7 +266,9 @@ header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:h
       <button class="lin" id="bat"><span>Receber com a tela apagada<small></small></span></button>
       <h2>Aplicativo</h2>
       <button class="lin" id="versao"><span>Procurar atualização<small></small></span></button>
+      <div class="lin" id="srv"><span>Servidor<small></small></span></div>
       <h2>Dados</h2>
+      <label class="lin" id="linNuvem"><span>Cópia na conta Google<small></small></span><input type="checkbox" id="nuvem"></label>
       <button class="lin" id="bkSalva"><span>Fazer backup<small></small></span></button>
       <button class="lin" id="bkAbre"><span>Restaurar backup<small>Junta as mensagens, tarefas e gastos do arquivo com as daqui</small></span></button>
       <button class="lin" id="limpar"><span>Apagar histórico<small>Somente neste celular</small></span></button>
@@ -539,9 +541,9 @@ function mandaFoto(e) {
 }
 // no navegador: escolhe, reduz e limpa a foto (no Android quem faz isso é Fotos.java)
 let fotoWeb = null; window.fotoPronta = () => fotoWeb;
-function escolheWeb() {
+function escolheWeb(camera) {
   const f = $('arqFoto') || document.body.appendChild(Object.assign(el('input'), {type:'file', accept:'image/*', id:'arqFoto', hidden:true}));
-  f.value = '';
+  f.value = ''; if (camera) f.setAttribute('capture', 'environment'); else f.removeAttribute('capture');
   f.onchange = async () => {
     try {
       const b = await createImageBitmap(f.files[0], {imageOrientation:'from-image'}), k = Math.min(1, 1280 / Math.max(b.width, b.height));
@@ -640,7 +642,7 @@ function ir(t) {
   if (t === 'tarefas') { S.novoTar = false; N.estado(); } if (t === 'dinheiro') { S.novoDin = false; mesVisto = ''; N.estado(); } telasItens(); if (t === 'dinheiro') $('din').scrollTop = 0;
   if (t === 'parear') parear();
   if (t === 'conversa') { $('par').textContent = S.par || 'Seu par'; estado(); libera(); lista(); desce(); N.estado(); abreGuardada(); }
-  if (t === 'ajustes') { $('ajEu').value = S.eu; $('ajPar').value = S.par; $('notif').checked = S.notif; $('previa').checked = S.previa; $('previa').disabled = !S.notif; $('treme').checked = S.treme !== false; minhaFrase(); libera(); ultimoBk(); }
+  if (t === 'ajustes') { $('ajEu').value = S.eu; $('ajPar').value = S.par; $('notif').checked = S.notif; $('previa').checked = S.previa; $('previa').disabled = !S.notif; $('treme').checked = S.treme !== false; $('nuvem').checked = S.nuvem !== false; if (N.nuvemEm) S.nuvemEm = +N.nuvemEm(); nuvem(); servidor(); minhaFrase(); libera(); ultimoBk(); }
 }
 
 function responder(m) {
@@ -671,7 +673,7 @@ window.recebe = e => {
   else if (e.k === 'st') { if (m && m.st < e.st) { m.st = e.st; lista(); } }
   else if (e.k === 're') { if (m) { if (e.e) m.re = e.e; else delete m.re; lista(); if (noFim) desce(); } }
   else if (e.k === 'dig') { if (digitando !== e.on) { digitando = e.on; estado(); lista(); if (noFim) desce(); } }
-  else if (e.k === 'estado') { const mudou = E.con !== e.con || E.par !== e.par; E = e; if (mudou && S.msgs.some(m => m.foto && m.eu && m.st < 2)) lista(); estado(); conexao(); telasItens(); if (noFim) desce(); }
+  else if (e.k === 'estado') { const mudou = E.con !== e.con || E.par !== e.par; E = e; if (mudou && S.msgs.some(m => m.foto && m.eu && m.st < 2)) lista(); estado(); conexao(); servidor(); telasItens(); if (noFim) desce(); }
   else if (e.k === 'atu') { atu = e; atualizacao(); }
   else if (e.k === 'bk') backup(e);
   else if (e.k === 'sis') { sis = e; libera(); }
@@ -953,6 +955,8 @@ function backup(e) {
     recado('Backup restaurado', e.texto + (S.tela === 'parear' ? ' Elas aparecem assim que vocês parearem.' : ''));
   }
 }
+const nuvem = () => { $('linNuvem').querySelector('small').textContent = 'Tarefas e gastos, sem as conversas. ' + (S.nuvem === false ? 'Desligada' : S.nuvemEm < 0 ? 'Precisa de bloqueio de tela no celular' : S.nuvemEm ? 'Última: ' + quando(S.nuvemEm) : 'O Android ainda não fez a primeira'); };
+const servidor = () => { $('srv').querySelector('small').textContent = !E.con ? 'Sem conexão' : ['Principal (HiveMQ)', 'Reserva (Mosquitto)', 'Segunda reserva (EMQX)'][E.srv || 0]; };
 const ultimoBk = () => { $('bkSalva').querySelector('small').textContent = S.backup ? 'Último: ' + quando(S.backup) : 'Nenhum backup feito neste celular'; };
 function confirma(tit, txt, sim, f) {
   const a = el('button', 'cheio', sim), b = el('button', 'leve', 'Cancelar');
@@ -982,7 +986,8 @@ $('pend').lastChild.onclick = () => N.tentar();
 $('libera').lastChild.onclick = () => N.liberar($('libera').dataset.q);
 $('bkSalva').onclick = () => pedeSenha(true);
 $('bkAbre').onclick = () => N.abrirBackup();
-$('bkSalva').hidden = $('bkAbre').hidden = !window.Android;
+$('linNuvem').hidden = $('bkSalva').hidden = $('bkAbre').hidden = !window.Android;
+$('nuvem').onchange = e => { S.nuvem = e.target.checked; N.ajuste('nuvem', S.nuvem ? '1' : '0'); nuvem(); };
 $('nova').lastChild.onclick = () => N.atualizar();
 $('versao').onclick = () => atu.fase === 'nova' ? N.atualizar() : N.procurar();
 $('versao').hidden = $('versao').previousElementSibling.hidden = $('bat').hidden = !window.Android;
@@ -992,7 +997,9 @@ $('form').onsubmit = e => { e.preventDefault(); enviar(); };
 $('clipe').onclick = () => {
   const n = S.par || 'Seu par';
   if (!E.fotos) return recado('Ainda não dá para enviar fotos', n + ' precisa estar na versão 1.4 e ter aberto o app depois de atualizar.');
-  window.Android ? N.escolherFoto() : escolheWeb();
+  const a = el('button', 'cheio', 'Tirar foto'), g = el('button', 'leve', 'Escolher da galeria'), c = el('button', 'leve', 'Cancelar');
+  a.onclick = () => { fecha(); window.Android ? N.tirarFoto() : escolheWeb(true); }; g.onclick = () => { fecha(); window.Android ? N.escolherFoto() : escolheWeb(); }; c.onclick = fecha;
+  folha(el('h2', '', 'Enviar foto'), a, g, c);
 };
 const mic = $('mic');
 mic.addEventListener('pointerdown', e => { if (e.button || grav) return; e.preventDefault(); try { mic.setPointerCapture(e.pointerId); } catch {} comecaGravar(e.clientX); });

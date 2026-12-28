@@ -1,7 +1,8 @@
 // Versão web do motor (mesmo protocolo de android/java/br/nos/chat/nucleo). Só para teste:
 // guarda histórico e chaves no localStorage e só recebe com a página aberta.
 (() => {
-const URL_MQTT = 'wss://broker.hivemq.com:8884/mqtt', KEEP = 480;
+// o primeiro é o principal; os outros só entram quando ele falha ou o par não aparece nele
+const SERVIDORES = ['wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://broker.emqx.io:8084/mqtt'], KEEP = 480;
 const REENVIO = [20, 60, 120, 300, 600, 900], RECONEXAO = [2, 5, 15, 30, 60, 120, 300], JANELA = 5, PARTE = 32768, MAX_PARTES = 64;
 const utf = s => new TextEncoder().encode(s), txt = b => new TextDecoder().decode(b);
 const b64 = b => { let s = ''; b = new Uint8Array(b); for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); }, de64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -29,12 +30,12 @@ async function combina(secreta, pa, pb, souA, kc) {
 
 /** MQTT 3.1.1 mínimo sobre WebSocket. */
 class Mqtt {
-  constructor(cliente, tFim, fim, o) {
+  constructor(url, limpa, cliente, tFim, fim, o) {
     this.o = o; this.pid = 0; this.buf = new Uint8Array(0); this.pronto = false; this.rx = Date.now();
-    const w = this.w = new WebSocket(URL_MQTT, 'mqtt'); w.binaryType = 'arraybuffer';
+    const w = this.w = new WebSocket(url, 'mqtt'); w.binaryType = 'arraybuffer';
     const s = x => { const b = utf(x); return junta(Uint8Array.of(b.length >> 8, b.length & 255), b); };
     this.s = s;
-    w.onopen = () => this.manda(0x10, junta(s('MQTT'), Uint8Array.of(4, tFim ? 0x2c : 0, KEEP >> 8, KEEP & 255), s(cliente),
+    w.onopen = () => this.manda(0x10, junta(s('MQTT'), Uint8Array.of(4, (tFim ? 0x2c : 0) | (limpa ? 2 : 0), KEEP >> 8, KEEP & 255), s(cliente),
       ...(tFim ? [s(tFim), Uint8Array.of(fim.length >> 8, fim.length & 255), fim] : [])));
     w.onmessage = e => { this.buf = junta(this.buf, new Uint8Array(e.data)); this.rx = Date.now(); this.le(); };
     w.onclose = () => { clearTimeout(this.prazo); if (!this.fim) { this.fim = true; o.caiu(this); } };
@@ -47,10 +48,10 @@ class Mqtt {
       if (b.length < i + n) return;
       const p = b.slice(i, i + n), c = b[0]; this.buf = b.slice(i + n);
       if (c >> 4 === 2) { clearTimeout(this.prazo); if (p[1]) return this.corta(); this.pronto = true; this.o.abriu(this); }
-      else if (c >> 4 === 4) this.o.aceite(p[0] << 8 | p[1]);
+      else if (c >> 4 === 4) this.o.aceite(this, p[0] << 8 | p[1]);
       else if (c >> 4 === 3) {
         const l = p[0] << 8 | p[1], q = c >> 1 & 3, id = p.slice(2 + l, 4 + l);
-        this.o.chegou(txt(p.slice(2, 2 + l)), p.slice(2 + l + (q ? 2 : 0))).then(() => q && this.manda(0x40, id));
+        this.o.chegou(this, txt(p.slice(2, 2 + l)), p.slice(2 + l + (q ? 2 : 0))).then(() => q && this.manda(0x40, id));
       }
     }
   }
@@ -72,7 +73,8 @@ class Mqtt {
 class Motor {
   constructor(d, salva, evento, fotos = memoria()) {
     d.partes ||= {}; d.itens ||= {};
-    Object.assign(this, {d, salva, evento, fotos, par:-1, ps:0, po:0, envios:new Map(), pids:new Map(), ses:0, falhas:0, ger:0, visivelV:false, erro:'', fila:Promise.resolve()});
+    Object.assign(this, {d, salva, evento, fotos, par:-1, envios:new Map(), pids:new Map(), servidores:[...SERVIDORES], semPrincipal:10, semPar:30, pareando:8, sobra:20, ligado:false, fora:0,
+      elos:[0, 1, 2].map(n => ({n, m:null, par:-1, ps:0, po:0, ses:0, ordem:0, falhas:0, quero:!n, sozinho:0, junto:0})), visivelV:false, erro:'', fila:Promise.resolve()});
     this.carrega();
     this.pulso = setInterval(() => this.bate(), 120000); this.pulso.unref?.();
   }
@@ -87,11 +89,12 @@ class Motor {
   get outro() { return this.papel === 'a' ? 'b' : 'a'; }
   bate() {
     this.faz(() => {
-      const m = this.m; if (!m) return this.conecta();
-      const t = Date.now(); m.ping(); setTimeout(() => { if (this.m === m && m.rx < t) m.corta(); }, 8000); return this.varre();
+      if (!this.ligado) return; const t = Date.now();
+      for (const e of this.elos) { const m = e.m; if (m?.pronto) { m.ping(); setTimeout(() => { if (e.m === m && m.rx < t) m.corta(); }, 8000); } }
+      return this.conecta().then(() => this.varre());
     });
   }
-  liga() { this.faz(() => this.conecta()); }
+  liga() { this.faz(() => { this.ligado = true; return this.conecta(); }); }
   parear(cod, papel) {
     return this.faz(async () => {
       this.solta(true); this.apagaChaves(); const c = this.c, k = await S.generateKey(EC, true, ['deriveBits']);
@@ -99,7 +102,7 @@ class Motor {
       Object.assign(c, {papel, codigo:cod, cliente:'nos' + novoId(), secreta:b64(await S.exportKey('pkcs8', k.privateKey)), publica:b64(await S.exportKey('spki', k.publicKey)),
         chaveCodigo:b64(kc), chaveOla:b64(await hmac(kc, utf('ola'))), topicoOla:'nos1/p/' + hex(await hmac(kc, utf('topico'))).slice(0, 40)});
       if (Object.values(this.d.itens).some(i => i.d)) c.sos = 1;
-      this.salva(); this.carrega(); this.falhas = 0; await this.conecta();
+      this.salva(); this.carrega(); this.ligado = true; this.fora = 0; this.semFalhas(); await this.conecta();
     });
   }
   // itens compartilhados: vale a edição mais recente; "eu" e "par" trocam de lado ao chegar
@@ -128,45 +131,68 @@ class Motor {
   }
   apagaChaves() {
     for (const k of ['papel', 'secreta', 'publica', 'publicaDele', 'cliente', 'codigo', 'chaveCodigo', 'chaveOla', 'topicoOla', 'topico', 'chaveA', 'chaveB', 'visto', 'vDele', 'fraseDele', 'modoDele']) delete this.c[k];
-    this.ps = this.po = 0; this.par = -1;
+    for (const e of this.elos) { e.ps = e.po = 0; e.par = -1; } this.par = -1;
   }
   desfazer() {
     return this.faz(() => {
-      if (this.m?.pronto && this.top) this.m.publica(this.top + '/' + this.papel + '/s', new Uint8Array(0), 1, true);
+      if (this.top && this.elos[0].m?.pronto) this.esquece(this.elos[0]);
       this.solta(true); this.apagaChaves(); this.d.fila = {}; this.envios.clear(); this.salva(); this.carrega();
     });
   }
-  async conecta() {
-    if (this.m || !(this.top || this.topOla)) return;
-    clearTimeout(this.tRec); this.ses = Math.max(Date.now(), this.ses + 1); this.ordem = 0;
-    const t = this.top && this.top + '/' + this.papel + '/s', fim = t && await cifra(this.minha, t, utf(JSON.stringify({on:0, s:this.ses})));
-    this.m = new Mqtt(this.c.cliente, t, fim, {
-      abriu: m => this.faz(() => this.abriu(m)),
-      caiu: m => this.faz(() => { if (this.m !== m) return; this.m = null; this.par = -1; this.erro = 'servidor não respondeu'; this.tRec = this.depois(RECONEXAO[Math.min(this.falhas++, 6)], () => this.conecta()); this.estado(); }),
-      aceite: p => this.faz(() => { const i = this.pids.get(p); if (!i) return; this.pids.delete(p); const e = this.envios.get(i); if (e) e.voando = false; this.sobe(i, 1); return this.varre(); }),
-      chegou: (t, d) => this.faz(() => this.recebe(t, d)),
+  semFalhas() { for (const e of this.elos) e.falhas = 0; }
+  // o servidor mais acima em que o par está; sem ele em nenhum, o mais acima em que estou
+  rota() { const l = this.elos.filter(e => e.m?.pronto); return l.find(e => e.par > 0) || l[0]; }
+  mudaPar(e, p) {
+    if (p > 0 && e.par <= 0) e.junto = Date.now(); if (p <= 0 && e.par > 0) e.sozinho = Date.now();
+    e.par = p; this.par = Math.max(-1, ...this.elos.filter(x => x.m?.pronto).map(x => x.par));
+  }
+  async conecta() { for (const e of this.elos) await this.conectaElo(e); await this.fiscaliza(); }
+  async conectaElo(e) {
+    if (!this.ligado || !e.quero || e.m || !(this.top || this.topOla)) return;
+    clearTimeout(e.tRec); e.ses = Math.max(Date.now(), e.ses + 1); e.ordem = 0;
+    const t = this.top && this.top + '/' + this.papel + '/s', fim = t && await cifra(this.minha, t, utf(JSON.stringify({on:0, s:e.ses})));
+    e.m = new Mqtt(this.servidores[e.n], e.n > 0, this.c.cliente, t, fim, {
+      abriu: m => this.faz(() => this.abriu(e, m)),
+      caiu: m => this.faz(async () => { if (e.m !== m) return; e.m = null; this.mudaPar(e, -1); this.erro = 'servidor não respondeu'; if (e.quero) e.tRec = this.depois(RECONEXAO[Math.min(e.falhas++, 6)], () => this.conectaElo(e)); await this.fiscaliza(); return this.varre(); }),
+      aceite: (m, p) => this.faz(() => { const i = m === this.rotaAtual && this.pids.get(p); if (!i) return; this.pids.delete(p); const x = this.envios.get(i); if (x) x.voando = false; this.sobe(i, 1); return this.varre(); }),
+      chegou: (m, t, d) => this.faz(() => { if (e.m === m) return this.recebe(e, t, d); }),
     });
     this.estado();
   }
-  async abriu(m) {
-    if (this.m !== m) return; this.pids.clear(); this.erro = '';
+  async abriu(e, m) {
+    if (e.m !== m) return; this.erro = ''; e.sozinho = Date.now();
     if (this.topOla) { m.assina(this.topOla); await this.ola(); }
     if (this.top) {
       m.assina(this.top + '/' + this.papel, this.top + '/' + this.outro + '/s', this.top + '/' + this.papel + '/s');
-      await this.status(); this.envios.clear(); await this.varre();
-      this.depois(4, () => { if (this.m === m) { this.falhas = 0; if (this.par < 0) { this.par = 0; this.estado(); } } });
+      await this.status(e); await this.varre();
+      this.depois(4, () => { if (e.m === m) { e.falhas = 0; if (e.par < 0) { this.mudaPar(e, 0); this.estado(); } } });
     }
-    this.estado();
+    await this.fiscaliza(); this.estado();
   }
-  solta(edu) { clearTimeout(this.tRec); clearTimeout(this.tOla); const m = this.m; this.m = null; this.par = -1; if (m) edu ? m.encerra() : m.corta(); this.estado(); }
-  async manda(t, o, qos = 1, ret = false) { if (!this.m?.pronto) return 0; const d = await cifra(this.minha, t, utf(JSON.stringify(o))); return this.m ? this.m.publica(t, d, qos, ret) : 0; }
-  status() { if (this.top) return this.manda(this.top + '/' + this.papel + '/s', {on:this.visivelV ? 2 : 1, s:this.ses, n:++this.ordem, v:6, nome:this.c.eu || '', frase:frase(this.c.frase), modo:modo(this.c.modo)}, 1, true); }
+  // decide se as reservas são necessárias; as regras estão explicadas no Java
+  async fiscaliza() {
+    clearTimeout(this.tVig); if (!this.ligado || !(this.top || this.topOla)) return;
+    const [p, r, u] = this.elos, agora = Date.now(), on = x => !!x.m?.pronto; let falta;
+    if (on(p)) this.fora = 0; else this.fora ||= agora;
+    const junto = on(p) && p.par > 0;
+    if (junto) falta = r.quero || u.quero ? p.junto + this.sobra * 1000 - agora : Infinity;
+    else falta = r.quero ? Infinity : (on(p) ? p.sozinho + (this.top ? this.semPar : this.pareando) * 1000 : this.fora + this.semPrincipal * 1000) - agora;
+    if (falta <= 0) { await this.quer(r, !junto); if (junto) await this.quer(u, false); }
+    if (!on(p) && r.quero && !on(r) && r.falhas > 0) await this.quer(u, true); else if (on(r) && (on(p) || r.par > 0)) await this.quer(u, false);
+    if (falta > 0 && falta < Infinity) this.tVig = this.depois(falta / 1000 + .05, () => this.fiscaliza());
+  }
+  async quer(e, sim) { if (e.quero === sim) return; e.quero = sim; e.falhas = 0; if (sim) return this.conectaElo(e); this.soltaElo(e, true); return this.varre(); }
+  esquece(e) { e.m.publica(this.top + '/' + this.papel + '/s', new Uint8Array(0), 1, true); }
+  solta(edu) { clearTimeout(this.tVig); clearTimeout(this.tOla); for (const e of this.elos) this.soltaElo(e, edu); this.estado(); }
+  soltaElo(e, edu) { clearTimeout(e.tRec); const m = e.m; if (m?.pronto && edu && e.n && this.top) this.esquece(e); e.m = null; this.mudaPar(e, -1); if (m) edu ? m.encerra() : m.corta(); }
+  async manda(e, t, o, qos = 1, ret = false) { if (!e?.m?.pronto) return 0; const d = await cifra(this.minha, t, utf(JSON.stringify(o))); return e.m ? e.m.publica(t, d, qos, ret) : 0; }
+  async status(so) { if (this.top) for (const e of so ? [so] : this.elos) await this.manda(e, this.top + '/' + this.papel + '/s', {on:this.visivelV ? 2 : 1, s:e.ses, n:++e.ordem, v:6, nome:this.c.eu || '', frase:frase(this.c.frase), modo:modo(this.c.modo)}, 1, true); }
   visivel(v) { this.faz(async () => { if (this.visivelV === v) return; this.visivelV = v; await this.status(); if (v) { await this.lidas(); this.estado(); } }); }
 
-  async ola() { clearTimeout(this.tOla); if (!this.m || !this.topOla) return; await this.mandaOla(); if (!this.top) this.tOla = this.depois(3, () => this.ola()); }
+  async ola() { clearTimeout(this.tOla); if (!this.rota() || !this.topOla) return; await this.mandaOla(); if (!this.top) this.tOla = this.depois(3, () => this.ola()); }
   async mandaOla() {
     const d = await cifra(this.kOla, this.topOla, utf(JSON.stringify({r:this.papel, pk:this.c.publica, v:this.c.publicaDele || '', f:this.top ? 1 : 0})));
-    this.m?.publica(this.topOla, d, 1, false);
+    for (const e of this.elos) if (e.m?.pronto) e.m.publica(this.topOla, d, 1, false);
   }
   async recebeOla(d) {
     const c = this.c, o = JSON.parse(txt(await decifra(this.kOla, this.topOla, d)));
@@ -176,19 +202,19 @@ class Motor {
     const s = await combina(de64(c.secreta), a ? eu : ele, a ? ele : eu, a, this.kc);
     c.publicaDele = o.pk; if (o.v !== c.publica) { this.salva(); return this.mandaOla(); }
     Object.assign(c, {chaveA:b64(s.a), chaveB:b64(s.b), topico:s.topico}); delete c.secreta; this.salva(); this.carrega();
-    await this.mandaOla(); this.evento({k:'pareado'}); this.solta(true); this.falhas = 0; await this.conecta();
+    await this.mandaOla(); this.evento({k:'pareado'}); this.solta(true); this.semFalhas(); await this.conecta();
   }
-  async recebe(t, d) {
+  async recebe(e, t, d) {
     if (t === this.topOla) return this.recebeOla(d);
     const T = this.top; if (!T || !t.startsWith(T)) return;
     if (t === T + '/' + this.papel + '/s') {
       if (!d.length) return; let o = null; try { o = JSON.parse(txt(await decifra(this.minha, t, d))); } catch {}
-      if (!o || o.s < this.ses && !o.on) await this.status(); return;
+      if (!o || o.s < e.ses && !o.on) await this.status(e); return;
     }
-    if (!d.length) { if (t.endsWith('/s') && this.par !== 0) { this.par = 0; this.estado(); } return; }
+    if (!d.length) { if (t.endsWith('/s') && e.par !== 0) { this.mudaPar(e, 0); await this.fiscaliza(); this.estado(); } return; }
     let o; try { o = JSON.parse(txt(await decifra(this.dele, t, d))); } catch { return; }
-    if (this.topOla) { this.m?.larga(this.topOla); for (const k of ['codigo', 'chaveCodigo', 'chaveOla', 'topicoOla']) delete this.c[k]; this.salva(); this.carrega(); }
-    if (t.endsWith('/s')) return this.recebeStatus(o);
+    if (this.topOla) { for (const x of this.elos) if (x.m?.pronto) x.m.larga(this.topOla); for (const k of ['codigo', 'chaveCodigo', 'chaveOla', 'topicoOla']) delete this.c[k]; this.salva(); this.carrega(); }
+    if (t.endsWith('/s')) return this.recebeStatus(e, o);
     if (o.k === 'dig') { this.evento({k:'dig', on:true}); clearTimeout(this.tDig); this.tDig = setTimeout(() => this.evento({k:'dig', on:false}), 5000); return; }
     if (o.k === 'ack') { this.c.visto = Date.now(); 
       if (this.tira(o.i)) {
@@ -219,15 +245,16 @@ class Motor {
       } else if (o.k === 'lida') o.ids.forEach(i => this.sobe(i, 3));
       D.ids[o.i] = 1; this.salva();
     }
-    this.c.visto = Date.now(); await this.manda(T + '/' + this.outro, {k:'ack', i:o.i});
+    this.c.visto = Date.now(); await this.manda(e, T + '/' + this.outro, {k:'ack', i:o.i});
   }
-  async recebeStatus(o) {
-    const n = o.n ?? Infinity; if (o.s < this.ps || o.s === this.ps && n < this.po) return;
-    this.ps = o.s; this.po = n; const antes = this.par, v0 = this.c.vDele; this.par = o.on;
+  async recebeStatus(e, o) {
+    const n = o.n ?? Infinity; if (o.s < e.ps || o.s === e.ps && n < e.po) return;
+    e.ps = o.s; e.po = n; const antes = this.par, v0 = this.c.vDele; const chegou = e.par <= 0; this.mudaPar(e, o.on); if (chegou && e.par > 0 && e.n) await this.status(e); // o EMQX não entrega o status guardado a quem chega depois
+   
     if (this.par > 0 || antes > 0) this.c.visto = Date.now();
     if ('n' in o) Object.assign(this.c, {vDele:o.v || 1, fraseDele:frase(o.frase), modoDele:modo(o.modo)});
     if (o.nome && o.nome !== this.c.nomeDele) { this.c.nomeDele = o.nome; this.evento({k:'nome', nome:o.nome}); }
-    this.salva(); if (this.par > 0 && (antes <= 0 || v0 !== this.c.vDele)) { this.envios.clear(); await this.varre(); } this.estado();
+    this.salva(); if (this.par > 0 && (antes <= 0 || v0 !== this.c.vDele)) this.envios.clear(); await this.varre(); await this.fiscaliza();
   }
   logo() { if (this.visivelV) { clearTimeout(this.tLe); this.tLe = this.depois(.25, () => this.visivelV && this.lidas()); } }
   async confere(id) {
@@ -262,8 +289,9 @@ class Motor {
   }
   poe(i, o) { this.d.fila[i] = {...o, i}; this.salva(); }
   async varre() {
-    clearTimeout(this.tVar);
-    if (this.m?.pronto && this.top) {
+    clearTimeout(this.tVar); const r = this.rota();
+    if (r && r.m !== this.rotaAtual) { this.rotaAtual = r.m; this.envios.clear(); this.pids.clear(); } // mudou o caminho: o que não foi confirmado sai de novo
+    if (r && this.top) {
       const agora = Date.now(); let prox = Infinity, v = 0;
       for (const e of this.envios.values()) if (e.voando && e.prox > agora) v++;
       const tudo = Object.entries(this.d.fila).filter(([, o]) => o.k !== 'it' || this.c.vDele >= exige(o.l[0].tipo)), pt = ([, o]) => o.k === 'pt';
@@ -273,7 +301,7 @@ class Motor {
           if (v >= JANELA) break;
           if (o.k === 'pt') { const f = await this.fotos.get(o.id); if (!f) { this.tira(i); continue; } o = {...o, d:b64(f.slice(o.n * PARTE, (o.n + 1) * PARTE))}; }
           v++; e.voando = true;
-          const p = await this.manda(this.top + '/' + this.outro, o); if (p) this.pids.set(p, i);
+          const p = await this.manda(r, this.top + '/' + this.outro, o); if (p) this.pids.set(p, i);
           e.prox = agora + 1000 * REENVIO[Math.min(e.n++, 5)];
         }
         prox = Math.min(prox, e.prox);
@@ -284,7 +312,7 @@ class Motor {
   }
   estado() {
     const p = Object.entries(this.d.fila).filter(([, o]) => o.k === 'msg' || o.k === 'pt'), x = p.map(([i]) => this.envios.get(i)?.prox).filter(Boolean);
-    this.evento({k:'estado', con:!!this.m?.pronto, par:this.par, visto:this.c.visto || 0, pend:new Set(p.map(([i]) => i.split('.')[0])).size, fotos:this.c.vDele > 1, audios:this.c.vDele > 2, extras:this.c.vDele > 3, tarefas:this.c.vDele > 4, gastos:this.c.vDele > 5, itens:Object.values(this.d.fila).filter(o => o.k === 'it').length, sos:!!this.c.sos, frase:this.c.fraseDele || '', modo:this.c.modoDele || 0, prox:x.length ? Math.min(...x) : 0, erro:this.erro});
+    this.evento({k:'estado', con:!!this.rota(), srv:this.rota()?.n ?? -1, par:this.par, visto:this.c.visto || 0, pend:new Set(p.map(([i]) => i.split('.')[0])).size, fotos:this.c.vDele > 1, audios:this.c.vDele > 2, extras:this.c.vDele > 3, tarefas:this.c.vDele > 4, gastos:this.c.vDele > 5, itens:Object.values(this.d.fila).filter(o => o.k === 'it').length, sos:!!this.c.sos, frase:this.c.fraseDele || '', modo:this.c.modoDele || 0, prox:x.length ? Math.min(...x) : 0, erro:this.erro});
   }
   enviar(t, rep) {
     this.faz(() => {
@@ -296,8 +324,8 @@ class Motor {
   reagir(id, e) { this.faz(() => { const m = this.msg(id), t = Date.now(); if (m) { m.re = e; m.ret = t; } this.poe(novoId(), {k:'re', id, e, t}); this.evento({k:'re', id, e}); return this.varre(); }); }
   apagar(id) { this.faz(() => { this.d.msgs = this.d.msgs.filter(m => m.id !== id); for (const k of Object.keys(this.d.fila)) if (k.split('.')[0] === id) this.tira(k); this.salva(); this.estado(); return this.fotos.del(id); }); }
   limpar() { this.faz(() => { this.d.msgs = []; for (const k of Object.keys(this.d.fila)) if (this.d.fila[k].k !== 'it') this.tira(k); this.salva(); this.estado(); }); }
-  digitando() { this.faz(() => { if (this.top && this.par > 0) return this.manda(this.top + '/' + this.outro, {k:'dig'}, 0); }); }
-  tentar() { this.faz(() => { this.envios.clear(); if (!this.m) { this.falhas = 0; return this.conecta(); } return this.varre(); }); }
+  digitando() { this.faz(() => { if (this.top && this.par > 0) return this.manda(this.rota(), this.top + '/' + this.outro, {k:'dig'}, 0); }); }
+  tentar() { this.faz(async () => { this.envios.clear(); if (!this.elos[0].m) { this.semFalhas(); await this.conecta(); } return this.varre(); }); }
 }
 const semBytes = f => f.tipo === 'toque' || f.tipo === 'wink', frase = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 80), modo = x => /^[0-3]$/.test(x) ? +x : 0;
 const exige = tipo => tipo === 'tarefa' || tipo === 'lista' ? 5 : 6; // versão que o par precisa ter para entender o item
