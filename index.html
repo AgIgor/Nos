@@ -121,9 +121,37 @@ header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:h
 .emojis button.on{background:var(--soft)}
 .acao{display:flex;align-items:center;gap:16px;width:100%;min-height:52px;text-align:left}
 .folha h2{font-size:21px;line-height:1.2;margin:0 0 8px;font-weight:600}.folha p{margin:0 0 20px}
-.folha .cheio+.leve{margin-top:10px}
+.folha .cheio+.leve,.folha .leve+.leve{margin-top:10px}
 
 .folha .campo{margin-bottom:14px}.erro{color:light-dark(#b3261e,#ffb4ab);font-size:14px;min-height:20px}.folha p.erro{margin-bottom:12px}
+/* barra e tarefas */
+#barra{position:absolute;left:0;right:0;bottom:0;height:60px;display:flex;border-top:1px solid var(--line);background:var(--bg);z-index:3}
+#barra button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--dim);font-size:15px}
+#barra button[aria-current]{color:var(--ink);font-weight:600}
+#barra .novo::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--cor)}
+#conversa,#tarefas{bottom:60px}.teclado #conversa,.teclado #tarefas{bottom:0}.teclado #barra{display:none}
+#tarefas header b{font-size:24px}#tarefas header div{flex:1}#tarefas header span{font-size:14px;color:var(--dim)}
+#listas{display:flex;gap:8px;overflow-x:auto;padding:4px 20px 10px;flex:none;scrollbar-width:none}
+#listas button{flex:none;background:var(--soft);border-radius:22px;padding:0 16px;font-size:15px;white-space:nowrap}
+#listas button[aria-pressed=true]{background:var(--cor);color:var(--sobre);font-weight:600}
+#itens{flex:1;overflow-y:auto;padding:0 12px 12px 8px;scrollbar-width:none}
+#itens h2{font-size:14px;font-weight:500;color:var(--dim);margin:16px 0 2px 12px}
+.tar{display:flex;align-items:center}
+.tar .marca{width:48px;height:52px;display:grid;place-items:center;flex:none}
+.tar .marca i{width:24px;height:24px;border-radius:50%;border:2px solid var(--dim);display:grid;place-items:center;color:var(--sobre)}
+.tar .marca i svg{width:16px;height:16px;stroke-width:3;opacity:0}
+.tar.feita .marca i{background:var(--cor);border-color:var(--cor)}.tar.feita .marca i svg{opacity:1}
+.tar .oque{flex:1;text-align:left;padding:8px 8px 8px 4px;min-height:52px;overflow-wrap:anywhere}
+.tar small{display:block;font-size:14px;color:var(--dim)}.tar.feita .oque{color:var(--dim)}
+.tar .tarde{color:light-dark(#b3261e,#ffb4ab)}
+#itens details summary{color:var(--dim);font-size:14px;padding:14px 12px 10px;cursor:pointer}#itens details>button{padding:0 12px;font-size:15px;font-weight:600}
+#semTar{text-align:center;max-width:260px;margin:22vh auto 0}
+#formTar{display:flex;gap:8px;padding:8px 12px 12px 14px;flex:none}
+#novaTar{flex:1;height:48px;background:var(--soft);border-radius:24px;padding:0 18px;outline-offset:-2px}#novaTar::placeholder{color:var(--dim);opacity:1}
+#formTar button{width:48px;height:48px;border-radius:50%;background:var(--cor);color:var(--sobre);display:grid;place-items:center;flex:none}#formTar button:disabled{background:var(--soft);color:var(--dim)}
+.campo select{width:100%;height:54px;border-radius:16px;background:var(--soft);padding:0 4px 0 14px;border:0;border-right:12px solid transparent;font:inherit;color:inherit}.campo option{background:var(--bg)}
+.lado{display:grid;grid-template-columns:3fr 2fr;gap:10px}.modos.tres{grid-template-columns:repeat(3,1fr);margin:0 0 14px}.modos.tres button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 8px}
+#toque{position:absolute;left:12px;right:12px;bottom:136px;z-index:4;display:flex;align-items:center;background:var(--ink);color:var(--bg);border-radius:16px;padding:4px 8px 4px 16px;font-size:15px;min-height:48px}#toque span{flex:1}#toque button{padding:0 12px;font-weight:600}
 /* ajustes */
 #ajustes header{padding-left:8px}
 .corpo{flex:1;overflow-y:auto;padding:12px 24px 32px}
@@ -186,6 +214,20 @@ header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:h
     </form>
   </section>
 
+  <section class="tela" id="tarefas" hidden>
+    <header><div><b>Tarefas</b><span id="resumo" aria-live="polite"></span></div>
+      <button class="ico" id="opLista" aria-label="Opções da lista" hidden><svg viewBox="0 0 24 24"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/></svg></button></header>
+    <div id="listas"></div>
+    <div class="faixa" id="avisoTar" role="status" hidden><span></span><button>Enviar</button></div>
+    <div id="itens"></div>
+    <form id="formTar"><input id="novaTar" maxlength="200" autocomplete="off" aria-label="Nova tarefa"><button aria-label="Adicionar" disabled><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></form>
+  </section>
+  <nav id="barra" hidden>
+    <button data-t="conversa"><svg viewBox="0 0 24 24"><path d="M12 4.5c-4.7 0-8.5 3-8.5 6.9 0 2.3 1.3 4.3 3.3 5.5L6 20.5l4-2.4c.6.1 1.3.2 2 .2 4.7 0 8.5-3.1 8.5-6.9S16.7 4.5 12 4.5z"/></svg><span>Conversa</span></button>
+    <button data-t="tarefas"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M8.5 12.3l2.5 2.5 4.7-5.2"/></svg><span>Tarefas</span></button>
+  </nav>
+  <div id="toque" role="status" hidden><span></span><button>Desfazer</button></div>
+
   <section class="tela" id="ajustes" hidden>
     <header><button class="ico" id="volta" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>Ajustes</b></header>
     <div class="corpo">
@@ -202,7 +244,7 @@ header b{display:block;font-weight:600;font-size:19px;line-height:1.2;overflow:h
       <button class="lin" id="versao"><span>Procurar atualização<small></small></span></button>
       <h2>Dados</h2>
       <button class="lin" id="bkSalva"><span>Fazer backup<small></small></span></button>
-      <button class="lin" id="bkAbre"><span>Restaurar backup<small>Junta as mensagens do arquivo com as daqui</small></span></button>
+      <button class="lin" id="bkAbre"><span>Restaurar backup<small>Junta as mensagens e tarefas do arquivo com as daqui</small></span></button>
       <button class="lin" id="limpar"><span>Apagar histórico<small>Somente neste celular</small></span></button>
       <button class="lin" id="sair"><span>Desfazer pareamento<small>Será preciso parear de novo para conversar</small></span></button>
     </div>
@@ -243,8 +285,11 @@ const exemplo = () => [
   {id:8, eu:1, txt:'Fechado. Passo no mercado antes', t:hoje(7,41), st:2},
 ];
 let S = {tela:'conversa', passo:1, eu:'Você', par:'Amor', cor:0, notif:true, previa:true, codigo:'', msgs:exemplo()};
+const isoDia = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+if (PREVIA) S.itens = Object.fromEntries([['t1', {txt:'Comprar pão e leite', lista:'lista-mercado', resp:'par', dia:isoDia(), hora:'18:00'}], ['t2', {txt:'Tirar o lixo', lista:'lista-casa', resp:'', dia:isoDia(), rep:'sem'}],
+  ['t3', {txt:'Escolher o presente da sua mãe', resp:'eu'}], ['t4', {txt:'Trocar a lâmpada do corredor', lista:'lista-casa', feito:Date.now() - 1e7, feitoPor:'par'}]].map(([id, d], n) => [id, {id, tipo:'tarefa', v:1, d:{resp:'', cri:n, por:'eu', ...d}}]));
 let resp = null, digitando = false, tPar = 0, fimHist = false;
-let E = {con:true, par:2, visto:0, pend:0, prox:0, fotos:true, audios:true, extras:true, frase:'pensando em você', modo:0};      // conexão, minha e do par
+let E = {con:true, par:2, visto:0, pend:0, prox:0, fotos:true, audios:true, extras:true, tarefas:true, frase:'pensando em você', modo:0};      // conexão, minha e do par
 let sis = {aviso:true, bateria:true};                    // permissões do Android
 
 
@@ -563,7 +608,10 @@ function cor() {
 
 function ir(t) {
   S.tela = t; if (t !== 'conversa') { paraSom(); soltaGravar(false); } $('veu').hidden = true; N.naConversa(t === 'conversa');
-  ['parear', 'conversa', 'ajustes'].forEach(n => $(n).hidden = n !== t);
+  ['parear', 'conversa', 'tarefas', 'ajustes'].forEach(n => $(n).hidden = n !== t); $('toque').hidden = true;
+  $('barra').hidden = t !== 'conversa' && t !== 'tarefas'; for (const b of $('barra').children) b.dataset.t === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  if (t === 'conversa') $('barra').firstElementChild.classList.remove('novo');
+  if (t === 'tarefas') { S.novoTar = false; N.estado(); } tarefas();
   if (t === 'parear') parear();
   if (t === 'conversa') { $('par').textContent = S.par || 'Seu par'; estado(); libera(); lista(); desce(); N.estado(); abreGuardada(); }
   if (t === 'ajustes') { $('ajEu').value = S.eu; $('ajPar').value = S.par; $('notif').checked = S.notif; $('previa').checked = S.previa; $('previa').disabled = !S.notif; $('treme').checked = S.treme !== false; minhaFrase(); libera(); ultimoBk(); }
@@ -587,7 +635,9 @@ function enviar() {
 window.recebe = e => {
   const noFim = $('lista').scrollHeight - $('lista').scrollTop - $('lista').clientHeight < 120;
   const m = e.id && S.msgs.find(x => x.id === e.id);
-  if (e.k === 'msg') { if (!S.msgs.some(x => x.id === e.m.id)) S.msgs.push(e.m); lista(); if (noFim || e.m.eu) desce(); if (!e.m.eu && extra(e.m)) { if (e.visivel !== false && naTela()) mostraExtra(e.m); else guardada = e.m; } }
+  if (e.k === 'msg') { if (!e.m.eu && S.tela !== 'conversa') $('barra').firstElementChild.classList.add('novo'); if (!S.msgs.some(x => x.id === e.m.id)) S.msgs.push(e.m); lista(); if (noFim || e.m.eu) desce(); if (!e.m.eu && extra(e.m)) { if (e.visivel !== false && naTela()) mostraExtra(e.m); else guardada = e.m; } }
+  else if (e.k === 'it') { for (const i of e.l) if (i.v >= (S.itens?.[i.id]?.v || 0)) (S.itens ||= {})[i.id] = i; if (!e.meu && S.tela !== 'tarefas') S.novoTar = true; tarefas(); }
+  else if (e.k === 'aba') { if (S.tela !== 'parear') { fecha(); ir(e.aba); } }
   else if (e.k === 'ft') { if (e.ok) { delete prog[e.id]; if (m) m.fotoOk = 1; } else prog[e.id] = e.feito + ' de ' + e.tot; if (m) { lista(); if (noFim) desce(); } }
   else if (e.k === 'foto') mandaFoto(e);
   else if (e.k === 'grav') gravacao(e);
@@ -595,7 +645,7 @@ window.recebe = e => {
   else if (e.k === 'st') { if (m && m.st < e.st) { m.st = e.st; lista(); } }
   else if (e.k === 're') { if (m) { if (e.e) m.re = e.e; else delete m.re; lista(); if (noFim) desce(); } }
   else if (e.k === 'dig') { if (digitando !== e.on) { digitando = e.on; estado(); lista(); if (noFim) desce(); } }
-  else if (e.k === 'estado') { const mudou = E.con !== e.con || E.par !== e.par; E = e; if (mudou && S.msgs.some(m => m.foto && m.eu && m.st < 2)) lista(); estado(); conexao(); if (noFim) desce(); }
+  else if (e.k === 'estado') { const mudou = E.con !== e.con || E.par !== e.par; E = e; if (mudou && S.msgs.some(m => m.foto && m.eu && m.st < 2)) lista(); estado(); conexao(); tarefas(); if (noFim) desce(); }
   else if (e.k === 'atu') { atu = e; atualizacao(); }
   else if (e.k === 'bk') backup(e);
   else if (e.k === 'sis') { sis = e; libera(); }
@@ -606,7 +656,7 @@ window.recebe = e => {
 window.voltar = () => {
   if (!$('ver').hidden) { fechaFoto(); return true; }
   if (!$('veu').hidden) { fecha(); return true; }
-  if (S.tela === 'ajustes') { ir('conversa'); return true; }
+  if (S.tela === 'ajustes' || S.tela === 'tarefas') { ir('conversa'); return true; }
   if (S.tela === 'parear' && S.passo === 3) { S.passo = 1; parear(); return true; }
   return false;
 };
@@ -620,9 +670,123 @@ function menu(m) {
   const ac = (txt, svg, f) => { const b = el('button', 'acao'); b.innerHTML = '<svg viewBox="0 0 24 24">' + svg + '</svg>'; b.append(txt); b.onclick = () => { fecha(); f(); }; return b; };
   folha(em,
     ac('Responder', '<path d="M9 7l-5 5 5 5M4 12h9a7 7 0 0 1 7 6"/>', () => responder(m)),
-    ...m.txt ? [ac('Copiar', '<rect x="9" y="9" width="11" height="11" rx="3"/><path d="M5 15a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 1"/>', () => N.copiar(m.txt))] : [],
+    ...m.txt ? [ac('Copiar', '<rect x="9" y="9" width="11" height="11" rx="3"/><path d="M5 15a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 1"/>', () => N.copiar(m.txt)), ac('Virar tarefa', '<rect x="4" y="4" width="16" height="16" rx="5"/><path d="M8.5 12.3l2.5 2.5 4.7-5.2"/>', () => editaTar(null, m.txt.replace(/\s+/g, ' ').trim().slice(0, 200)))] : [],
     ac('Apagar neste celular', '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', () => { N.apagar(String(m.id)); S.msgs = S.msgs.filter(x => x !== m); imgs.delete(m.id); paraSom(m.id); tocadores.delete(m.id); if (resp === m) responder(null); lista(); }));
 }
+// ---- tarefas. A lógica toda fica aqui; o motor só guarda e entrega os itens
+const LISTAS = {'lista-casa':'Casa', 'lista-mercado':'Mercado'}, REP = {'':'Não repete', dia:'Todo dia', sem:'Toda semana', mes:'Todo mês'}; // as prontas têm id fixo, para serem as mesmas nos dois celulares
+const PADRAO_DIA = /^\d{4}-\d\d-\d\d$/;
+let listaAtual = '', feitasAbertas = false;
+const itens = tipo => Object.values(S.itens || {}).filter(i => i.tipo === tipo && i.d);
+const listas = () => [...Object.entries(LISTAS).filter(([id]) => !S.itens?.[id]).map(([id, nome]) => ({id, nome})), ...itens('lista').map(i => ({id:i.id, nome:i.d.nome}))].sort((a, b) => String(a.nome).localeCompare(b.nome));
+const novoId = () => [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
+function salvaItem(id, tipo, d) {
+  (S.itens ||= {})[id] = {id, tipo, v:S.itens[id]?.v || 0, ...d && {d}}; // mostra já; o motor confirma com a hora certa
+  N.salvarItem(id, tipo, d ? JSON.stringify(d) : ''); tarefas();
+}
+const criaTarefa = d => salvaItem(novoId(), 'tarefa', {txt:'', lista:'', resp:'', dia:'', hora:'', rep:'', feito:0, cri:Date.now(), por:'eu', ...d});
+const paraData = x => { const [a, m, d] = x.split('-').map(Number); return new Date(a, m - 1, d); };
+function nomeDia(x) {
+  const d = paraData(x), n = Math.round((d - new Date().setHours(0, 0, 0, 0)) / 864e5);
+  return n === 0 ? 'Hoje' : n === 1 ? 'Amanhã' : n === -1 ? 'Ontem' : d.toLocaleDateString('pt-BR', {...n > 0 && n < 7 ? {weekday:'long'} : {day:'numeric', month:'short'}, ...Math.abs(n) > 300 && {year:'numeric'}}).replace(/^./, c => c.toUpperCase());
+}
+// a próxima data de uma tarefa que se repete: sempre depois de hoje e da data atual
+function proxima(d) {
+  const x = paraData(d.dia), alvo = d.diaMes || x.getDate(), h = isoDia();
+  do {
+    if (d.rep === 'mes') { x.setDate(1); x.setMonth(x.getMonth() + 1); x.setDate(Math.min(alvo, new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())); }
+    else x.setDate(x.getDate() + (d.rep === 'sem' ? 7 : 1));
+  } while (isoDia(x) <= h);
+  return isoDia(x);
+}
+const temDia = d => PADRAO_DIA.test(d.dia || '');
+const atrasada = d => temDia(d) && !d.feito && (d.dia < isoDia() || d.dia === isoDia() && d.hora && d.hora < new Date().toTimeString().slice(0, 5));
+function conclui(i) {
+  const antes = i.d, d = {...antes};
+  if (d.feito) { d.feito = 0; delete d.feitoPor; }
+  else if (REP[d.rep] && d.rep && temDia(d)) d.dia = proxima(d);
+  else { d.feito = Date.now(); d.feitoPor = 'eu'; }
+  salvaItem(i.id, 'tarefa', d);
+  if (!antes.feito) aviso(d.feito ? 'Feita' : 'Feita. Próxima: ' + nomeDia(d.dia).toLowerCase(), () => salvaItem(i.id, 'tarefa', antes));
+}
+let tToque; function aviso(t, volta) {
+  const a = $('toque'); a.firstChild.textContent = t; a.lastChild.hidden = !volta; a.lastChild.onclick = () => { a.hidden = true; volta(); };
+  a.hidden = false; clearTimeout(tToque); tToque = setTimeout(() => { a.hidden = true; }, volta ? 5000 : 2200);
+}
+const quem = r => r === 'eu' ? 'Você' : r === 'par' ? S.par || 'Seu par' : '';
+function linhaTar(i, comLista) {
+  const d = i.d, l = el('div', 'tar' + (d.feito ? ' feita' : '')), c = el('button', 'marca'), t = el('button', 'oque', d.txt), m = el('small');
+  l.dataset.id = i.id; c.innerHTML = '<i><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></i>'; c.setAttribute('role', 'checkbox'); c.setAttribute('aria-checked', !!d.feito); c.setAttribute('aria-label', d.txt);
+  c.onclick = () => conclui(i); t.onclick = () => editaTar(i);
+  const nl = comLista && listas().find(x => x.id === d.lista), p = [];
+  if (d.feito) p.push('Feita ' + (d.feitoPor === 'eu' ? 'por você ' : d.feitoPor === 'par' ? 'por ' + quem('par') + ' ' : '') + dia(d.feito).toLowerCase());
+  else { if (temDia(d)) p.push(nomeDia(d.dia) + (d.hora ? ' às ' + d.hora : '')); if (d.rep && REP[d.rep]) p.push(REP[d.rep].toLowerCase()); if (quem(d.resp)) p.push(quem(d.resp)); }
+  if (nl) p.push(nl.nome);
+  p.forEach((x, k) => m.append(k ? ' · ' : '', el('span', !k && atrasada(d) ? 'tarde' : '', x))); if (p.length) t.append(m);
+  l.append(c, t); return l;
+}
+function tarefas() {
+  $('barra').lastElementChild.classList.toggle('novo', !!S.novoTar);
+  if (S.tela !== 'tarefas') return;
+  const ls = listas(); if (listaAtual && !ls.some(l => l.id === listaAtual)) listaAtual = '';
+  const chip = (id, nome) => { const b = el('button', '', nome); b.setAttribute('aria-pressed', id === listaAtual); b.onclick = () => { listaAtual = id; tarefas(); $('itens').scrollTop = 0; }; return b; };
+  const mais = el('button', '', '+ Lista'), x = $('listas').scrollLeft; mais.onclick = () => editaLista();
+  $('listas').replaceChildren(chip('', 'Tudo'), ...ls.map(l => chip(l.id, l.nome)), mais); $('listas').scrollLeft = x;
+  $('opLista').hidden = !listaAtual; $('novaTar').placeholder = listaAtual ? 'Adicionar em ' + ls.find(l => l.id === listaAtual).nome : 'Nova tarefa';
+  const todas = itens('tarefa'), l = todas.filter(i => !listaAtual || i.d.lista === listaAtual), chave = i => (temDia(i.d) ? i.d.dia + (i.d.hora || '99') : 'z');
+  const abertas = l.filter(i => !i.d.feito).sort((a, b) => chave(a) < chave(b) ? -1 : chave(a) > chave(b) ? 1 : a.d.cri - b.d.cri), feitas = l.filter(i => i.d.feito).sort((a, b) => b.d.feito - a.d.feito);
+  const grupo = i => !temDia(i.d) ? 'Sem data' : i.d.dia < isoDia() ? 'Atrasadas' : i.d.dia === isoDia() ? 'Hoje' : 'Depois', c = $('itens'), y = c.scrollTop; c.replaceChildren(); let g = '';
+  const titulos = abertas.some(i => temDia(i.d));
+  for (const i of abertas) { if (titulos && grupo(i) !== g) c.append(el('h2', '', g = grupo(i))); c.append(linhaTar(i, !listaAtual)); }
+  if (!l.length) { const v = el('p', 'dim', listaAtual ? 'Nada nesta lista.' : 'Nenhuma tarefa. O que vocês anotarem aqui aparece nos dois celulares.'); v.id = 'semTar'; c.append(v); }
+  if (feitas.length) {
+    const d = el('details'), b = el('button', '', 'Limpar feitas'); d.open = feitasAbertas; d.ontoggle = () => { feitasAbertas = d.open; };
+    b.onclick = () => confirma('Limpar as feitas?', (feitas.length === 1 ? '1 tarefa feita some' : feitas.length + ' tarefas feitas somem') + ' dos dois celulares.', 'Limpar', () => feitas.forEach(i => salvaItem(i.id, 'tarefa', null)));
+    d.append(el('summary', '', 'Feitas (' + feitas.length + ')'), ...feitas.slice(0, 50).map(i => linhaTar(i, !listaAtual)), b); c.append(d);
+  }
+  c.scrollTop = y;
+  const h = todas.filter(i => !i.d.feito && temDia(i.d) && i.d.dia <= isoDia()).length, espera = E.itens > 0 && (!E.con || E.par <= 0 || !E.tarefas);
+  $('resumo').textContent = (h ? h + ' para hoje' : 'Nada para hoje') + (espera ? ' · ' + (E.itens === 1 ? '1 envio pendente' : E.itens + ' envios pendentes') : '');
+  const velho = !E.tarefas && E.par >= 0, f = $('avisoTar'); f.hidden = !velho && !E.sos; f.lastChild.hidden = velho;
+  f.firstChild.textContent = velho ? quem('par') + ' precisa da versão 1.8 para ver as tarefas. Elas vão sozinhas depois que atualizar.' : 'Algumas tarefas deste celular ainda não foram para ' + quem('par') + '.';
+}
+const campoDe = (rot, x) => { const l = el('label', 'campo'); l.append(el('span', '', rot), x); return l; };
+const escolha = (id, ops, v) => { const s = el('select'); s.id = id; for (const [k, t] of ops) { const o = el('option', '', t); o.value = k; s.append(o); } s.value = v; if (s.selectedIndex < 0) s.selectedIndex = 0; return s; };
+// i: tarefa que existe; sem ele, cria uma com o texto dado
+function editaTar(i, txt = '') {
+  const d = i?.d || {txt, lista:'', resp:'', dia:'', hora:'', rep:''}, f = el('form'), t = el('input'), q = el('div', 'modos tres'), a = el('input'), h = el('input'), lado = el('div', 'lado'), ok = el('button', 'cheio', i ? 'Salvar' : 'Adicionar'), c = el('button', 'leve', 'Cancelar');
+  let resp = d.resp || ''; t.id = 'tTxt'; t.maxLength = 200; t.autocomplete = 'off'; t.value = d.txt; a.type = 'date'; a.id = 'tDia'; a.value = d.dia || ''; h.type = 'time'; h.id = 'tHora'; h.value = d.hora || ''; c.type = 'button'; c.onclick = fecha;
+  const bs = [['', 'Os dois'], ['eu', 'Você'], ['par', quem('par')]].map(([r, n]) => { const b = el('button', '', n); b.type = 'button'; b.onclick = () => { resp = r; bs.forEach(x => x.setAttribute('aria-pressed', x === b)); }; b.setAttribute('aria-pressed', r === resp); return b; }); q.append(...bs);
+  const l = escolha('tLista', [['', 'Nenhuma'], ...listas().map(x => [x.id, x.nome])], d.lista || ''), r = escolha('tRep', Object.entries(REP), d.rep || ''), nota = el('p', 'dim', 'Sem hora, o lembrete chega às 9h.'); nota.style.cssText = 'font-size:14px;margin:-6px 0 14px';
+  lado.append(campoDe('Dia', a), campoDe('Hora', h));
+  const rq = el('div', 'campo'); rq.style.marginBottom = '0'; rq.append(el('span', '', 'Quem faz')); f.append(campoDe('Tarefa', t), rq, q, lado, nota, campoDe('Repetir', r), campoDe('Lista', l), ok, c);
+  if (i) { const x = el('button', 'leve', 'Apagar tarefa'); x.type = 'button'; x.onclick = () => { fecha(); const v = S.itens[i.id]?.d || d; salvaItem(i.id, 'tarefa', null); aviso('Tarefa apagada', () => salvaItem(i.id, 'tarefa', v)); }; ok.after(x); }
+  f.onsubmit = v => {
+    v.preventDefault(); const n = {txt:t.value.trim(), resp, dia:a.value, hora:h.value, rep:r.value, lista:l.value}; if (!n.txt) return t.focus();
+    if ((n.rep || n.hora) && !n.dia) n.dia = isoDia();
+    const muda = {}; for (const k in n) if (n[k] !== (d[k] || '')) muda[k] = n[k]; // só o que mudei: o resto pode ter sido editado pelo par enquanto isso
+    if ('dia' in muda || 'rep' in muda) muda.diaMes = n.dia ? +n.dia.slice(8) : 0;
+    fecha(); if (!i) { criaTarefa({...n, ...muda}); if (S.tela !== 'tarefas') aviso('Adicionada às tarefas'); } else if (Object.keys(muda).length) salvaItem(i.id, 'tarefa', {...(S.itens[i.id]?.d || d), ...muda});
+    if (n.dia && !sis.aviso) N.liberar('aviso');
+  };
+  folha(el('h2', '', i ? 'Editar tarefa' : 'Nova tarefa'), f); document.activeElement.blur();
+}
+function editaLista(l) {
+  const f = el('form'), t = el('input'), ok = el('button', 'cheio', l ? 'Salvar' : 'Criar lista'), c = el('button', 'leve', 'Cancelar'); t.id = 'lNome'; t.maxLength = 24; t.autocomplete = 'off'; t.placeholder = 'Ex.: Viagem'; t.value = l?.nome || ''; c.type = 'button'; c.onclick = fecha;
+  f.append(campoDe('Nome', t), ok, c);
+  if (l) { const x = el('button', 'leve', 'Apagar lista'); x.type = 'button'; x.onclick = () => { const n = itens('tarefa').filter(i => i.d.lista === l.id); confirma('Apagar ' + l.nome + '?', n.length ? (n.length === 1 ? 'A tarefa dela também é apagada' : 'As ' + n.length + ' tarefas dela também são apagadas') + ', nos dois celulares.' : 'A lista some dos dois celulares.', 'Apagar lista', () => { n.forEach(i => salvaItem(i.id, 'tarefa', null)); salvaItem(l.id, 'lista', null); }); }; ok.after(x); }
+  f.onsubmit = v => { v.preventDefault(); const nome = t.value.trim(); if (!nome) return t.focus(); fecha(); const id = l?.id || 'lista-' + novoId(); listaAtual = id; salvaItem(id, 'lista', {nome}); };
+  folha(el('h2', '', l ? 'Editar lista' : 'Nova lista'), f); if (l) document.activeElement.blur();
+}
+$('formTar').onsubmit = e => { e.preventDefault(); const t = $('novaTar').value.trim(); if (!t) return; $('novaTar').value = ''; $('novaTar').oninput(); criaTarefa({txt:t, lista:listaAtual}); $('novaTar').focus(); };
+$('novaTar').oninput = () => { $('formTar').lastChild.disabled = !$('novaTar').value.trim(); };
+$('opLista').onclick = () => editaLista(listas().find(l => l.id === listaAtual));
+$('avisoTar').lastChild.onclick = () => confirma('Enviar as tarefas?', 'Todas as listas e tarefas deste celular vão para ' + quem('par') + ' e passam a ser dos dois.', 'Enviar', () => N.compartilharItens());
+for (const b of $('barra').children) b.onclick = () => ir(b.dataset.t);
+// com o teclado aberto a barra sai do caminho
+let largura = 0, altura = 0; function teclado() { if (innerWidth !== largura) { largura = innerWidth; altura = 0; } altura = Math.max(altura, innerHeight); $('app').classList.toggle('teclado', innerHeight < altura * .75); }
+addEventListener('resize', teclado); teclado();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tarefas(); }); // virou o dia
 // ---- backup
 function pedeSenha(nova, erro) {
   const campo = (id, rot) => { const l = el('label', 'campo'), i = el('input'); i.type = 'password'; i.id = id; i.maxLength = 200; i.autocomplete = 'off'; l.append(el('span', '', rot), i); return l; };
@@ -713,14 +877,14 @@ $('ajEu').onchange = () => { if (S.eu) N.ajuste('eu', S.eu); };
 $('ajPar').oninput = e => { S.par = e.target.value.trim(); S.apelido = true; N.ajuste('par', S.par); };
 $('notif').onchange = e => { S.notif = e.target.checked; N.ajuste('notif', S.notif ? '1' : '0'); libera(); $('previa').disabled = !S.notif; };
 $('previa').onchange = e => { S.previa = e.target.checked; N.ajuste('previa', S.previa ? '1' : '0'); };
-$('limpar').onclick = () => confirma('Apagar o histórico?', 'As mensagens somem deste celular e não podem ser recuperadas, e as que ainda não foram entregues deixam de ser enviadas. No outro celular o histórico continua.', 'Apagar histórico', () => { N.limpar(); S.msgs = []; responder(null); ir('conversa'); });
+$('limpar').onclick = () => confirma('Apagar o histórico?', 'As mensagens somem deste celular e não podem ser recuperadas (as tarefas ficam), e as que ainda não foram entregues deixam de ser enviadas. No outro celular o histórico continua.', 'Apagar histórico', () => { N.limpar(); S.msgs = []; responder(null); ir('conversa'); });
 $('sair').onclick = () => confirma('Desfazer o pareamento?', 'As chaves são apagadas e este celular para de receber mensagens até vocês parearem de novo. O histórico continua aqui.', 'Desfazer pareamento', () => { N.desfazer(); S.passo = 1; S.codigo = ''; S.apelido = false; ir('parear'); });
 
 // ---- no navegador, faz o papel do app com um par simulado
 function simulado() {
   const depois = (ms, f) => setTimeout(f, ms), nada = () => {};
   let n = 100; const fotosSim = {}, ponte = {
-    criar: nada, atualizar: nada, procurar: nada, entrar: nada, desfazer: nada, ajuste: nada, naConversa: nada, estado: nada, digitando: nada, liberar: nada, apagar: nada, limpar: nada, tentar: nada,
+    criar: nada, atualizar: nada, procurar: nada, entrar: nada, desfazer: nada, ajuste: nada, naConversa: nada, estado: nada, digitando: nada, liberar: nada, compartilharItens: nada, salvarItem: (id, tipo, d) => recebe({k:'it', meu:true, l:[{id, tipo, v:Date.now(), ...d && {d:JSON.parse(d)}}]}), apagar: nada, limpar: nada, tentar: nada,
     antes: () => '[]',
     copiar: t => navigator.clipboard?.writeText(t).catch(nada),
     reagir: (id, e) => recebe({k:'re', id, e}),
@@ -751,13 +915,13 @@ function inicia(d) {
   else {
     const i = JSON.parse(N.inicio());
     sis = i.sis; if (i.atu) atu = i.atu; E = {con:false, par:-1, visto:0, pend:0, prox:0};
-    S = {...S, ...i, tela:i.pareado ? 'conversa' : 'parear', passo:i.pareado || !i.codigo ? 1 : i.papel === 'a' ? 2 : 4};
+    S = {...S, ...i, itens:Object.fromEntries((i.lista || []).map(x => [x.id, x])), tela:i.pareado ? i.aba || 'conversa' : 'parear', passo:i.pareado || !i.codigo ? 1 : i.papel === 'a' ? 2 : 4};
   }
   S.msgs.forEach(m => { m.id = String(m.id); if (m.rep) m.rep = String(m.rep); });
   const u = S.msgs.at(-1); if (u && !u.eu && u.st < 3 && extra(u) && Date.now() - u.t < 864e5) guardada = u;
   cor(); ajusta(); atualizacao();
   const h = location.hash.slice(1);
-  ir(PREVIA && ['parear', 'conversa', 'ajustes'].includes(h) ? h : S.tela);
+  ir(PREVIA && ['parear', 'conversa', 'tarefas', 'ajustes'].includes(h) ? h : S.tela);
 }
 const N = window.Android || (WEB ? NosWeb.criaPonte() : simulado());
 const hot = window.claude?.hot;

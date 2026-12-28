@@ -71,7 +71,7 @@ class Mqtt {
 /** Todas as operações passam por uma fila única, como no Java. */
 class Motor {
   constructor(d, salva, evento, fotos = memoria()) {
-    d.partes ||= {};
+    d.partes ||= {}; d.itens ||= {};
     Object.assign(this, {d, salva, evento, fotos, par:-1, ps:0, po:0, envios:new Map(), pids:new Map(), ses:0, falhas:0, ger:0, visivelV:false, erro:'', fila:Promise.resolve()});
     this.carrega();
     this.pulso = setInterval(() => this.bate(), 120000); this.pulso.unref?.();
@@ -98,8 +98,33 @@ class Motor {
       const kc = await chaveDoCodigo(cod);
       Object.assign(c, {papel, codigo:cod, cliente:'nos' + novoId(), secreta:b64(await S.exportKey('pkcs8', k.privateKey)), publica:b64(await S.exportKey('spki', k.publicKey)),
         chaveCodigo:b64(kc), chaveOla:b64(await hmac(kc, utf('ola'))), topicoOla:'nos1/p/' + hex(await hmac(kc, utf('topico'))).slice(0, 40)});
+      if (Object.values(this.d.itens).some(i => i.d)) c.sos = 1;
       this.salva(); this.carrega(); this.falhas = 0; await this.conecta();
     });
+  }
+  // itens compartilhados: vale a edição mais recente; "eu" e "par" trocam de lado ao chegar
+  salvarItem(id, tipo, dados) {
+    return this.faz(() => {
+      const I = this.d.itens, i = {id, tipo, v:Math.max(Date.now(), (I[id]?.v || 0) + 1), r:novoId().slice(0, 6)}; if (dados) i.d = JSON.parse(dados);
+      I[id] = i; for (const k of Object.keys(this.d.fila)) if (k.startsWith(id + '~')) this.tira(k);
+      if (this.top) this.poe(id + '~' + i.v, {k:'it', l:[i]}); this.salva(); this.evento({k:'it', l:[i], meu:true}); return this.varre();
+    });
+  }
+  compartilharItens() {
+    return this.faz(() => {
+      const l = Object.values(this.d.itens); if (!this.top) return;
+      for (let i = 0; i < l.length; i += 25) this.poe(novoId(), {k:'it', l:l.slice(i, i + 25), tudo:1});
+      delete this.c.sos; this.salva(); return this.varre();
+    });
+  }
+  recebeItens(o) {
+    const novos = [], troca = {eu:'par', par:'eu'};
+    for (const i of o.l) {
+      const era = this.d.itens[i.id]; if (!/^[\w-]{4,40}$/.test(i.id) || !/^[a-z]{1,12}$/.test(i.tipo) || era && (i.v < era.v || i.v === era.v && i.r <= era.r)) continue;
+      const n = {id:i.id, tipo:i.tipo, v:i.v, r:i.r}; if (i.d) { n.d = {...i.d}; for (const k of ['resp', 'por', 'feitoPor']) if (troca[n.d[k]]) n.d[k] = troca[n.d[k]]; }
+      this.d.itens[i.id] = n; novos.push({...n, era:era?.d});
+    }
+    if (novos.length) this.evento({k:'it', l:novos, meu:false, tudo:!!o.tudo});
   }
   apagaChaves() {
     for (const k of ['papel', 'secreta', 'publica', 'publicaDele', 'cliente', 'codigo', 'chaveCodigo', 'chaveOla', 'topicoOla', 'topico', 'chaveA', 'chaveB', 'visto', 'vDele', 'fraseDele', 'modoDele']) delete this.c[k];
@@ -135,7 +160,7 @@ class Motor {
   }
   solta(edu) { clearTimeout(this.tRec); clearTimeout(this.tOla); const m = this.m; this.m = null; this.par = -1; if (m) edu ? m.encerra() : m.corta(); this.estado(); }
   async manda(t, o, qos = 1, ret = false) { if (!this.m?.pronto) return 0; const d = await cifra(this.minha, t, utf(JSON.stringify(o))); return this.m ? this.m.publica(t, d, qos, ret) : 0; }
-  status() { if (this.top) return this.manda(this.top + '/' + this.papel + '/s', {on:this.visivelV ? 2 : 1, s:this.ses, n:++this.ordem, v:4, nome:this.c.eu || '', frase:frase(this.c.frase), modo:modo(this.c.modo)}, 1, true); }
+  status() { if (this.top) return this.manda(this.top + '/' + this.papel + '/s', {on:this.visivelV ? 2 : 1, s:this.ses, n:++this.ordem, v:5, nome:this.c.eu || '', frase:frase(this.c.frase), modo:modo(this.c.modo)}, 1, true); }
   visivel(v) { this.faz(async () => { if (this.visivelV === v) return; this.visivelV = v; await this.status(); if (v) { await this.lidas(); this.estado(); } }); }
 
   async ola() { clearTimeout(this.tOla); if (!this.m || !this.topOla) return; await this.mandaOla(); if (!this.top) this.tOla = this.depois(3, () => this.ola()); }
@@ -187,7 +212,8 @@ class Motor {
         if (o.n >= 0 && o.n < MAX_PARTES && b.length <= PARTE && (this.msg(o.id) || !D.ids[o.id])) {
           await this.fotos.put(o.id + '.' + o.n, b); (D.partes[o.id] ||= {})[o.n] = 1; await this.confere(o.id);
         }
-      } else if (o.k === 're') {
+      } else if (o.k === 'it') this.recebeItens(o);
+      else if (o.k === 're') {
         const m = this.msg(o.id); if (!m && !D.ids[o.id]) return;
         if (m && o.t >= (m.ret || 0)) { m.re = o.e; m.ret = o.t; this.evento({k:'re', id:o.id, e:o.e}); }
       } else if (o.k === 'lida') o.ids.forEach(i => this.sobe(i, 3));
@@ -197,11 +223,11 @@ class Motor {
   }
   async recebeStatus(o) {
     const n = o.n ?? Infinity; if (o.s < this.ps || o.s === this.ps && n < this.po) return;
-    this.ps = o.s; this.po = n; const antes = this.par; this.par = o.on;
+    this.ps = o.s; this.po = n; const antes = this.par, v0 = this.c.vDele; this.par = o.on;
     if (this.par > 0 || antes > 0) this.c.visto = Date.now();
     if ('n' in o) Object.assign(this.c, {vDele:o.v || 1, fraseDele:frase(o.frase), modoDele:modo(o.modo)});
     if (o.nome && o.nome !== this.c.nomeDele) { this.c.nomeDele = o.nome; this.evento({k:'nome', nome:o.nome}); }
-    this.salva(); if (this.par > 0 && antes <= 0) { this.envios.clear(); await this.varre(); } this.estado();
+    this.salva(); if (this.par > 0 && (antes <= 0 || v0 !== this.c.vDele)) { this.envios.clear(); await this.varre(); } this.estado();
   }
   logo() { if (this.visivelV) { clearTimeout(this.tLe); this.tLe = this.depois(.25, () => this.visivelV && this.lidas()); } }
   async confere(id) {
@@ -240,7 +266,7 @@ class Motor {
     if (this.m?.pronto && this.top) {
       const agora = Date.now(); let prox = Infinity, v = 0;
       for (const e of this.envios.values()) if (e.voando && e.prox > agora) v++;
-      const tudo = Object.entries(this.d.fila), pt = ([, o]) => o.k === 'pt';
+      const tudo = Object.entries(this.d.fila).filter(([, o]) => o.k !== 'it' || this.c.vDele > 4), pt = ([, o]) => o.k === 'pt';
       for (let [i, o] of [...tudo.filter(x => !pt(x)), ...(this.par > 0 ? tudo.filter(pt) : [])]) {
         let e = this.envios.get(i); if (!e) this.envios.set(i, e = {n:0, prox:0});
         if (e.prox <= agora) {
@@ -258,7 +284,7 @@ class Motor {
   }
   estado() {
     const p = Object.entries(this.d.fila).filter(([, o]) => o.k === 'msg' || o.k === 'pt'), x = p.map(([i]) => this.envios.get(i)?.prox).filter(Boolean);
-    this.evento({k:'estado', con:!!this.m?.pronto, par:this.par, visto:this.c.visto || 0, pend:new Set(p.map(([i]) => i.split('.')[0])).size, fotos:this.c.vDele > 1, audios:this.c.vDele > 2, extras:this.c.vDele > 3, frase:this.c.fraseDele || '', modo:this.c.modoDele || 0, prox:x.length ? Math.min(...x) : 0, erro:this.erro});
+    this.evento({k:'estado', con:!!this.m?.pronto, par:this.par, visto:this.c.visto || 0, pend:new Set(p.map(([i]) => i.split('.')[0])).size, fotos:this.c.vDele > 1, audios:this.c.vDele > 2, extras:this.c.vDele > 3, tarefas:this.c.vDele > 4, itens:Object.values(this.d.fila).filter(o => o.k === 'it').length, sos:!!this.c.sos, frase:this.c.fraseDele || '', modo:this.c.modoDele || 0, prox:x.length ? Math.min(...x) : 0, erro:this.erro});
   }
   enviar(t, rep) {
     this.faz(() => {
@@ -269,12 +295,12 @@ class Motor {
   }
   reagir(id, e) { this.faz(() => { const m = this.msg(id), t = Date.now(); if (m) { m.re = e; m.ret = t; } this.poe(novoId(), {k:'re', id, e, t}); this.evento({k:'re', id, e}); return this.varre(); }); }
   apagar(id) { this.faz(() => { this.d.msgs = this.d.msgs.filter(m => m.id !== id); for (const k of Object.keys(this.d.fila)) if (k.split('.')[0] === id) this.tira(k); this.salva(); this.estado(); return this.fotos.del(id); }); }
-  limpar() { this.faz(() => { this.d.msgs = []; this.d.fila = {}; this.envios.clear(); this.salva(); this.estado(); }); }
+  limpar() { this.faz(() => { this.d.msgs = []; for (const k of Object.keys(this.d.fila)) if (this.d.fila[k].k !== 'it') this.tira(k); this.salva(); this.estado(); }); }
   digitando() { this.faz(() => { if (this.top && this.par > 0) return this.manda(this.top + '/' + this.outro, {k:'dig'}, 0); }); }
   tentar() { this.faz(() => { this.envios.clear(); if (!this.m) { this.falhas = 0; return this.conecta(); } return this.varre(); }); }
 }
 const semBytes = f => f.tipo === 'toque' || f.tipo === 'wink', frase = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 80), modo = x => /^[0-3]$/.test(x) ? +x : 0;
-const vazio = () => ({cfg:{}, msgs:[], fila:{}, ids:{}, partes:{}});
+const vazio = () => ({cfg:{}, msgs:[], fila:{}, ids:{}, partes:{}, itens:{}});
 const memoria = () => { const m = new Map(); return {get:async k => m.get(k), put:async (k, v) => void m.set(k, v), del:async k => void m.delete(k)}; };
 function indexado(nome) {
   const db = new Promise((ok, no) => { const r = indexedDB.open(nome, 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -292,11 +318,12 @@ function criaPonte() {
   document.addEventListener('visibilitychange', ve); addEventListener('online', () => m.tentar());
   return {
     inicio: () => { m.liga(); return JSON.stringify({pareado:!!c.topico, papel:c.papel || '', codigo:c.codigo || '', eu:c.eu || '', par:c.par || c.nomeDele || 'Seu par', apelido:!!c.par, cor:+(c.cor || 0),
-      notif:c.notif !== '0', previa:c.previa !== '0', treme:c.treme !== '0', frase:c.frase || '', modo:+(c.modo || 0), msgs:d.msgs.slice(-100), sis:{aviso:true, bateria:true}, versao:'web'}); },
+      notif:c.notif !== '0', previa:c.previa !== '0', treme:c.treme !== '0', frase:c.frase || '', modo:+(c.modo || 0), msgs:d.msgs.slice(-100), lista:Object.values(d.itens), sis:{aviso:true, bateria:true}, versao:'web'}); },
     antes: id => { const i = d.msgs.findIndex(x => x.id === id); return JSON.stringify(i < 1 ? [] : d.msgs.slice(Math.max(0, i - 100), i)); },
     criar: x => { m.parear(x, 'a'); }, entrar: x => { m.parear(x, 'b'); }, desfazer: () => { m.desfazer(); delete c.par; delete c.nomeDele; salva(); },
     enviarFoto: (t, r) => { const f = globalThis.fotoPronta(); m.enviarFoto(f.bytes, f.w, f.h, f.mini, t, r); },
     enviarAudio: (a, r) => m.enviarAudio(a.bytes, a.dur, a.onda, r),
+    salvarItem: (i, t, x) => { m.salvarItem(i, t, x); }, compartilharItens: () => { m.compartilharItens(); },
     chamarAtencao: () => m.chamarAtencao(), enviarWink: q => m.enviarWink(q),
     urlFoto: id => urls[id] ||= fotos.get(id).then(b => URL.createObjectURL(new Blob([b], {type:'image/jpeg'}))),
     enviar: (t, r) => m.enviar(t, r), reagir: (i, e) => m.reagir(i, e), apagar: i => m.apagar(i), limpar: () => m.limpar(), digitando: () => m.digitando(), tentar: () => m.tentar(),
